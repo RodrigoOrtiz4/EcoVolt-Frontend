@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ecovolt.app.model.Reporte
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.BotonPrincipal
 import com.ecovolt.app.ui.components.BotonTexto
 import com.ecovolt.app.ui.components.CabeceraResultado
@@ -34,7 +35,7 @@ fun ReporteEnviadoScreen(reporte: Reporte, alVerReportes: () -> Unit, alVolverAl
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 32.dp),
+            .padding(horizontal = margenLateral(), vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Spacer(Modifier.height(16.dp))

@@ -46,7 +46,7 @@ class LecturaRepository(
             Result.success(guardada)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
 
@@ -58,7 +58,7 @@ class LecturaRepository(
             Result.success(lecturas)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
 

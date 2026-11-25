@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.ecovolt.app.data.local.SharedPrefsConsejoStorage
 import com.ecovolt.app.data.local.SharedPrefsLecturaStorage
+import com.ecovolt.app.data.local.SharedPrefsProgresoCursoStorage
 import com.ecovolt.app.data.local.SharedPrefsSesionStorage
 
 class MainActivity : ComponentActivity() {
@@ -17,6 +18,8 @@ class MainActivity : ComponentActivity() {
         val lector = AndroidLectorMedidor(this)
         val selectorFoto = AndroidSelectorFoto(this)   // fotos de los reportes (cámara o galería)
         val compartidor = AndroidCompartidor(this)     // exportar el historial de lecturas
+        val notificaciones = AndroidNotificacionesPush(this) // permiso y FID de Firebase
+        CanalNotificaciones.crear(applicationContext)
 
         setContent {
             App(
@@ -25,7 +28,9 @@ class MainActivity : ComponentActivity() {
                 lector = lector,
                 selectorFoto = selectorFoto,
                 consejoStorage = SharedPrefsConsejoStorage(applicationContext),
-                compartidor = compartidor
+                progresoCursoStorage = SharedPrefsProgresoCursoStorage(applicationContext),
+                compartidor = compartidor,
+                notificaciones = notificaciones
             )
         }
     }

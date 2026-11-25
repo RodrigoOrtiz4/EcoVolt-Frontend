@@ -49,6 +49,7 @@ import com.ecovolt.app.service.Fechas
 import com.ecovolt.app.service.formatoKwh
 import com.ecovolt.app.service.formatoNumero
 import com.ecovolt.app.service.numeroDeTexto
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BarraProgreso
 import com.ecovolt.app.ui.components.BotonCircular
@@ -83,7 +84,7 @@ private fun ColumnScope.Contenido(conBarraInferior: Boolean = false, contenido: 
             .imePadding()
             .verticalScroll(rememberScrollState())
             .then(if (conBarraInferior) Modifier else Modifier.navigationBarsPadding())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(horizontal = margenLateral(), vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
         content = contenido
     )
@@ -166,7 +167,7 @@ fun LecturaInicioScreen(viewModel: LecturaViewModel, usuario: Usuario, alPaso: (
                 val consejos = listOf(
                     Triple(EcoIconos.CircleCheck, "Limpia la pantalla", "Sin polvo ni reflejos"),
                     Triple(EcoIconos.Sun, "Busca buena luz", "Evita usar flash de frente"),
-                    Triple(EcoIconos.Scan, "Encuadra los números", "Que se vean completos y derechos")
+                    Triple(EcoIconos.Scan, "Acércate a los números", "Que la pantalla llene la foto, completa y derecha")
                 )
                 val colores = listOf(
                     EcoColores.VerdeClaro to EcoColores.Verde,
@@ -657,7 +658,7 @@ fun LecturaGuardadaScreen(viewModel: LecturaViewModel, alVerHistorial: () -> Uni
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 32.dp),
+                .padding(horizontal = margenLateral(), vertical = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             if (guardada == null) {

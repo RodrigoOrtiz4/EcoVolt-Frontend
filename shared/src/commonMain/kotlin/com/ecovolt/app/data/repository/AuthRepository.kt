@@ -2,7 +2,9 @@ package com.ecovolt.app.data.repository
 
 import com.ecovolt.app.data.local.SesionStorage
 import com.ecovolt.app.data.remote.AuthApi
+import com.ecovolt.app.data.remote.RegistroRequest
 import com.ecovolt.app.data.remote.RespuestaAuth
+import com.ecovolt.app.data.remote.RespuestaPregunta
 import com.ecovolt.app.model.Usuario
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -17,7 +19,22 @@ sealed interface ResultadoLogin {
 sealed interface ResultadoRegistro {
     data class Exito(val usuario: Usuario) : ResultadoRegistro
     data object UsuarioExistente : ResultadoRegistro
+    // Errores por campo que mandó el servidor ("codigo_grupo", "respuesta"...)
+    data class Rechazado(val mensaje: String, val errores: Map<String, String>) : ResultadoRegistro
     data class Error(val mensaje: String) : ResultadoRegistro
+}
+
+sealed interface ResultadoPregunta {
+    data class Encontrada(val pregunta: String) : ResultadoPregunta
+    data class NoDisponible(val mensaje: String) : ResultadoPregunta   // no existe o no tiene pregunta
+    data class Error(val mensaje: String) : ResultadoPregunta
+}
+
+sealed interface ResultadoRecuperacion {
+    data object Exito : ResultadoRecuperacion
+    data class Rechazado(val mensaje: String, val errores: Map<String, String>, val intentosRestantes: Int?) : ResultadoRecuperacion
+    data class Bloqueado(val mensaje: String) : ResultadoRecuperacion
+    data class Error(val mensaje: String) : ResultadoRecuperacion
 }
 
 sealed interface ResultadoCambioContrasena {
@@ -43,7 +60,7 @@ class AuthRepository(
             api.login(usuario.trim(), contrasena)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             return ResultadoLogin.Error(SIN_SERVIDOR)
         }
 
@@ -60,26 +77,77 @@ class AuthRepository(
         }
     }
 
-    // Todo registro entra como ALUMNO: el rol lo decide el servidor, la app no puede elegirlo.
-    suspend fun registrar(nombre: String, usuario: String, contrasena: String): ResultadoRegistro {
-        val respuesta = try {
-            api.registrar(nombre.trim(), usuario.trim(), contrasena)
+    // Registro de alumnos con el código de su grupo. El rol lo decide el servidor (siempre ALUMNO).
+    suspend fun registrar(
+        nombre: String,
+        usuario: String,
+        contrasena: String,
+        codigoGrupo: String,
+        pregunta: String,
+        respuesta: String
+    ): ResultadoRegistro {
+        val datos = RegistroRequest(
+            nombre = nombre.trim(),
+            usuario = usuario.trim(),
+            contrasena = contrasena,
+            codigoGrupo = codigoGrupo.trim().uppercase(),
+            pregunta = pregunta,
+            respuesta = respuesta.trim()
+        )
+        val respuestaServidor = try {
+            api.registrar(datos)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             return ResultadoRegistro.Error(SIN_SERVIDOR)
         }
 
-        return when (respuesta) {
+        return when (respuestaServidor) {
             is RespuestaAuth.Aceptada -> {
                 // Al terminar el registro la persona entra directo, sin volver a escribir sus datos
-                sesion.guardar(respuesta.datos.usuario, respuesta.datos.token)
-                ResultadoRegistro.Exito(respuesta.datos.usuario)
+                sesion.guardar(respuestaServidor.datos.usuario, respuestaServidor.datos.token)
+                ResultadoRegistro.Exito(respuestaServidor.datos.usuario)
             }
-            is RespuestaAuth.Rechazada -> when (respuesta.codigo) {
+            is RespuestaAuth.Rechazada -> when (respuestaServidor.codigo) {
                 409 -> ResultadoRegistro.UsuarioExistente
-                else -> ResultadoRegistro.Error(respuesta.mensaje)
+                400 -> ResultadoRegistro.Rechazado(respuestaServidor.mensaje, respuestaServidor.errores)
+                else -> ResultadoRegistro.Error(respuestaServidor.mensaje)
             }
+        }
+    }
+
+    // Recuperar contraseña, paso 1: obtener la pregunta de seguridad del alumno
+    suspend fun preguntaSeguridad(usuario: String): ResultadoPregunta {
+        val respuesta = try {
+            api.preguntaSeguridad(usuario.trim())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            return ResultadoPregunta.Error(SIN_SERVIDOR)
+        }
+        return when (respuesta) {
+            is RespuestaPregunta.Encontrada -> ResultadoPregunta.Encontrada(respuesta.pregunta)
+            is RespuestaPregunta.Rechazada ->
+                if (respuesta.rechazo.codigo == 404) ResultadoPregunta.NoDisponible(respuesta.rechazo.mensaje)
+                else ResultadoPregunta.Error(respuesta.rechazo.mensaje)
+        }
+    }
+
+    // Recuperar contraseña, paso 2: respuesta correcta → contraseña nueva (cierra las sesiones abiertas)
+    suspend fun recuperarContrasena(usuario: String, respuesta: String, nueva: String): ResultadoRecuperacion {
+        val rechazo = try {
+            api.recuperarContrasena(usuario.trim(), respuesta.trim(), nueva)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            return ResultadoRecuperacion.Error(SIN_SERVIDOR)
+        }
+        return when {
+            rechazo == null -> ResultadoRecuperacion.Exito
+            rechazo.codigo == 429 -> ResultadoRecuperacion.Bloqueado(rechazo.mensaje)
+            rechazo.codigo == 400 || rechazo.codigo == 401 ->
+                ResultadoRecuperacion.Rechazado(rechazo.mensaje, rechazo.errores, rechazo.intentosRestantes)
+            else -> ResultadoRecuperacion.Error(rechazo.mensaje)
         }
     }
 
@@ -91,7 +159,7 @@ class AuthRepository(
             api.cambiarContrasena(token, actual, nueva)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             return ResultadoCambioContrasena.Error(SIN_SERVIDOR)
         }
         return when {

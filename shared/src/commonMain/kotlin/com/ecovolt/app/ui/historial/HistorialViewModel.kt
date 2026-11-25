@@ -9,12 +9,12 @@ import com.ecovolt.app.model.MomentoLectura
 import com.ecovolt.app.service.Compartidor
 import com.ecovolt.app.service.Fechas
 import com.ecovolt.app.service.fechaHoy
+import kotlin.math.round
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.round
 
 // Una lectura con el consumo de su periodo (la diferencia contra la lectura anterior a ella)
 data class RegistroLectura(val lectura: Lectura, val consumo: Double?)

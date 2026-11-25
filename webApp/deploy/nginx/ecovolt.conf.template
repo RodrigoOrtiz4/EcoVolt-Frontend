@@ -1,0 +1,46 @@
+# Plantilla para Docker: la imagen oficial de nginx cambia ${PORT} por el puerto al arrancar.
+# Sitio de la versión web de EcoVolt (Kotlin/Wasm + Compose Multiplatform).
+# Es un sitio estático: index.html, ecovolt.js, los .wasm y las fuentes de composeResources.
+server {
+    listen      ${PORT};
+    server_name _;
+
+    root  /usr/share/nginx/html;
+    index index.html;
+
+    # El tipo correcto de los .wasm es obligatorio: con otro tipo el navegador no compila la app.
+    # Se repite aquí por si el nginx del servidor usa un mime.types viejo sin "wasm".
+    location ~* \.wasm$ {
+        types { application/wasm wasm; }
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff";
+        try_files $uri =404;
+    }
+
+    # Fuentes, íconos e imágenes: casi no cambian
+    location ~* \.(ttf|otf|woff2?|svg|png|jpg|jpeg|webp|ico)$ {
+        add_header Cache-Control "public, max-age=604800";
+        try_files $uri =404;
+    }
+
+    # index.html, ecovolt.js y lo demás: el navegador pregunta si hay versión nueva cada vez
+    # (con ETag responde 304 si no cambió), así al publicar una actualización se ve de inmediato.
+    location / {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff";
+        add_header Referrer-Policy "strict-origin-when-cross-origin";
+        # La app tiene una sola página: cualquier ruta desconocida regresa a index.html
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Comprimir: el .wasm de la app pesa varios MB y comprimido baja a menos de la mitad
+    gzip            on;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_vary       on;
+    gzip_types      application/wasm text/javascript application/javascript text/css
+                    application/json application/manifest+json image/svg+xml font/ttf font/otf;
+
+    # No mostrar la versión de nginx en los errores
+    server_tokens off;
+}

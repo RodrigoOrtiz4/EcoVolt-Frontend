@@ -1,0 +1,69 @@
+# Tipos MIME para servir la versión web de EcoVolt con nginx.
+# Es la lista estándar de nginx más los tipos que necesita una app de Kotlin/Wasm:
+#   .wasm  → application/wasm   (sin esto el navegador NO puede compilar el WebAssembly)
+#   .mjs   → text/javascript    (módulos JavaScript que genera Kotlin/Wasm)
+#   .webmanifest → application/manifest+json
+types {
+    text/html                                        html htm shtml;
+    text/css                                         css;
+    text/xml                                         xml;
+    text/javascript                                  js mjs;
+    text/plain                                       txt;
+    text/csv                                         csv;
+    text/vnd.wap.wml                                 wml;
+    text/x-component                                 htc;
+
+    application/wasm                                 wasm;
+    application/json                                 json map;
+    application/manifest+json                        webmanifest;
+    application/atom+xml                             atom;
+    application/rss+xml                              rss;
+    application/pdf                                  pdf;
+    application/zip                                  zip;
+    application/gzip                                 gz;
+    application/octet-stream                         bin exe dll;
+    application/octet-stream                         deb;
+    application/octet-stream                         dmg;
+    application/octet-stream                         iso img;
+    application/octet-stream                         msi msp msm;
+    application/vnd.android.package-archive          apk;
+    application/vnd.ms-excel                         xls;
+    application/vnd.ms-powerpoint                    ppt;
+    application/msword                               doc;
+    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet         xlsx;
+    application/vnd.openxmlformats-officedocument.presentationml.presentation pptx;
+    application/vnd.openxmlformats-officedocument.wordprocessingml.document   docx;
+    application/rtf                                  rtf;
+    application/xhtml+xml                            xhtml;
+    application/x-7z-compressed                      7z;
+    application/x-rar-compressed                     rar;
+    application/x-shockwave-flash                    swf;
+    application/x-x509-ca-cert                       der pem crt;
+    application/java-archive                         jar war ear;
+
+    font/woff                                        woff;
+    font/woff2                                       woff2;
+    font/ttf                                         ttf;
+    font/otf                                         otf;
+    application/vnd.ms-fontobject                    eot;
+
+    image/gif                                        gif;
+    image/jpeg                                       jpeg jpg;
+    image/png                                        png;
+    image/webp                                       webp;
+    image/avif                                       avif;
+    image/svg+xml                                    svg svgz;
+    image/x-icon                                     ico;
+    image/bmp                                        bmp;
+    image/tiff                                       tif tiff;
+
+    audio/mpeg                                       mp3;
+    audio/ogg                                        ogg;
+    audio/x-m4a                                      m4a;
+    audio/wav                                        wav;
+    video/mp4                                        mp4;
+    video/mpeg                                       mpeg mpg;
+    video/webm                                       webm;
+    video/quicktime                                  mov;
+    video/x-msvideo                                  avi;
+}

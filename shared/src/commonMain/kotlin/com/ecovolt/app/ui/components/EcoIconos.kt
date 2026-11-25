@@ -465,6 +465,27 @@ object EcoIconos {
         )
     }
 
+    // Libro abierto (Cursos). Trazo simplificado con el estilo de Lucide.
+    val BookOpen: ImageVector by lazy {
+        icono(
+        "BookOpen",
+        "M12 7 L12 21",
+        "M12 7 C11 5.7 9.6 5 8 5 L3 5 L3 18 L8 18 C9.6 18 11 18.7 12 21",
+        "M12 7 C13 5.7 14.4 5 16 5 L21 5 L21 18 L16 18 C14.4 18 13 18.7 12 21"
+        )
+    }
+
+    val ListChecks: ImageVector by lazy {
+        icono(
+        "ListChecks",
+        "M13 5 L21 5",
+        "M13 12 L21 12",
+        "M13 19 L21 19",
+        "M3 17 L5 19 L9 15",
+        "M3 7 L5 9 L9 5"
+        )
+    }
+
     val GraduationCap: ImageVector by lazy {
         icono(
         "GraduationCap",

@@ -13,4 +13,7 @@ enum class Rol(val etiqueta: String, val descripcion: String) {
     // Director y responsable capturan lecturas y atienden reportes
     val capturaLecturas: Boolean get() = this == DIRECTOR || this == RESPONSABLE
     val atiendeReportes: Boolean get() = this == DIRECTOR || this == RESPONSABLE
+
+    // Docente y director crean grupos y comparten su código para que los alumnos se registren
+    val administraGrupos: Boolean get() = this == DOCENTE || this == DIRECTOR
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.ecovolt.app.model.Reporte
 import com.ecovolt.app.model.TipoReporte
 import com.ecovolt.app.service.aImagen
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BotonPrincipal
 import com.ecovolt.app.ui.components.BotonSecundario
@@ -53,6 +54,7 @@ import com.ecovolt.app.ui.components.EcoIconos
 import com.ecovolt.app.ui.components.EncabezadoPantalla
 import com.ecovolt.app.ui.components.FilaInfo
 import com.ecovolt.app.ui.components.TipoAviso
+import com.ecovolt.app.ui.components.cursorMano
 import com.ecovolt.app.ui.theme.EcoColores
 
 // Botones rápidos para no teclear el área completa
@@ -74,7 +76,7 @@ fun NuevoReporteScreen(viewModel: NuevoReporteViewModel, alVolver: () -> Unit, a
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = margenLateral(), vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Column {
@@ -156,6 +158,7 @@ fun NuevoReporteScreen(viewModel: NuevoReporteViewModel, alVolver: () -> Unit, a
                                 if (estado.errorFoto != null) EcoColores.Rojo else EcoColores.AzulBorde,
                                 RoundedCornerShape(24.dp)
                             )
+                            .cursorMano()
                             .clickable(enabled = !estado.ocupado) { elegirFoto = true }
                             .padding(20.dp),
                         verticalAlignment = Alignment.CenterVertically

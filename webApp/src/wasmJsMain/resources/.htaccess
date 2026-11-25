@@ -1,0 +1,32 @@
+# Para servir la versión web de EcoVolt con Apache (XAMPP, hosting compartido, etc.).
+# Viaja junto con index.html; nginx, Netlify y GitHub Pages lo ignoran.
+
+# Tipos MIME: sin application/wasm el navegador no puede compilar la app
+AddType application/wasm .wasm
+AddType text/javascript .js .mjs
+AddType application/manifest+json .webmanifest
+AddType font/ttf .ttf
+
+# Comprimir (el .wasm baja a menos de la mitad)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/wasm text/javascript application/javascript text/css text/html application/json application/manifest+json image/svg+xml font/ttf
+</IfModule>
+
+# index.html, ecovolt.js y los .wasm siempre se revisan para ver actualizaciones
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|mjs|wasm|webmanifest)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    <FilesMatch "\.(ttf|otf|woff2?|svg|png|jpg|jpeg|webp|ico)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# La app tiene una sola página: rutas desconocidas regresan a index.html
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.html [L]
+</IfModule>

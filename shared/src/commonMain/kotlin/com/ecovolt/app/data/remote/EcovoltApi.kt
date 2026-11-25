@@ -5,6 +5,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -31,6 +32,28 @@ class ServidorRechazoException(
     val codigo: Int = 0,
     val errores: Map<String, String> = emptyMap()
 ) : Exception(mensaje)
+
+// Teléfono que se da de alta para notificaciones push
+@Serializable
+data class DispositivoDto(val fid: String, val plataforma: String)
+
+// Grupo escolar con su código de registro para alumnos
+@Serializable
+data class GrupoDto(
+    val id: Int,
+    val codigo: String,
+    val nombre: String,
+    val activo: Boolean,
+    val alumnos: Int,
+    val docente: String? = null,
+    val creado: String = ""
+)
+
+@Serializable
+data class NuevoGrupoDto(val nombre: String)
+
+@Serializable
+data class CambioGrupoDto(val activo: Boolean)
 
 @Serializable
 private data class ErrorApi(val mensaje: String? = null, val errores: Map<String, String>? = null)
@@ -117,6 +140,71 @@ class EcoVoltApi(
     // GET /consejos: ruta pública, no necesita token
     suspend fun obtenerConsejos(): List<ConsejoDto> {
         val respuesta = client.get("${AppConfig.BASE_URL}${AppConfig.CONSEJOS_PATH}")
+        revisar(respuesta)
+        return json.decodeFromString(respuesta.bodyAsText())
+    }
+
+    // ---- Grupos (docente y director) ----
+
+    // GET /grupos: el docente recibe sus grupos; el director, todos
+    suspend fun obtenerGrupos(): List<GrupoDto> {
+        val respuesta = client.get("${AppConfig.BASE_URL}${AppConfig.GRUPOS_PATH}") {
+            conToken()
+        }
+        revisar(respuesta)
+        return json.decodeFromString(respuesta.bodyAsText())
+    }
+
+    // POST /grupos: crea el grupo; el servidor genera el código de 6 caracteres
+    suspend fun crearGrupo(nombre: String): GrupoDto {
+        val respuesta = client.post("${AppConfig.BASE_URL}${AppConfig.GRUPOS_PATH}") {
+            conToken()
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(NuevoGrupoDto(nombre)))
+        }
+        revisar(respuesta)
+        return json.decodeFromString(respuesta.bodyAsText())
+    }
+
+    // PATCH /grupos/{id}: abre o cierra el código para nuevos registros
+    suspend fun cambiarGrupoActivo(id: Int, activo: Boolean): GrupoDto {
+        val respuesta = client.patch("${AppConfig.BASE_URL}${AppConfig.GRUPOS_PATH}/$id") {
+            conToken()
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(CambioGrupoDto(activo)))
+        }
+        revisar(respuesta)
+        return json.decodeFromString(respuesta.bodyAsText())
+    }
+
+    // ---- Notificaciones push ----
+
+    // POST /dispositivos: este teléfono recibirá las notificaciones de la persona con sesión
+    suspend fun registrarDispositivo(fid: String) {
+        val respuesta = client.post("${AppConfig.BASE_URL}${AppConfig.DISPOSITIVOS_PATH}") {
+            conToken()
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(DispositivoDto(fid = fid, plataforma = "android")))
+        }
+        revisar(respuesta)
+    }
+
+    // DELETE /dispositivos/{fid}: al cerrar sesión, deja de recibir notificaciones.
+    // Lleva el token explícito porque la sesión del teléfono ya se está borrando, y no avisa de
+    // "sesión vencida" si el servidor lo rechaza (la persona ya está saliendo).
+    suspend fun eliminarDispositivo(fid: String, token: String) {
+        client.delete("${AppConfig.BASE_URL}${AppConfig.DISPOSITIVOS_PATH}/$fid") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }
+    }
+
+    // ---- Cursos (pendiente en el backend; hoy la app usa FuenteCursosLocal) ----
+
+    // GET /cursos: cursos con sus lecciones y evaluaciones, tomados de la base de datos
+    suspend fun obtenerCursos(): List<CursoDto> {
+        val respuesta = client.get("${AppConfig.BASE_URL}${AppConfig.CURSOS_PATH}") {
+            conToken()
+        }
         revisar(respuesta)
         return json.decodeFromString(respuesta.bodyAsText())
     }

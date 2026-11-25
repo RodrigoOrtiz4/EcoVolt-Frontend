@@ -32,7 +32,7 @@ class ReporteRepository(private val api: EcoVoltApi) {
             Result.success(guardado)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
 
@@ -41,7 +41,7 @@ class ReporteRepository(private val api: EcoVoltApi) {
             Result.success(api.obtenerReportes().map { it.toModel() })
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
 
@@ -51,7 +51,7 @@ class ReporteRepository(private val api: EcoVoltApi) {
             Result.success(api.cambiarEstatusReporte(id, estatus.textoApi).toModel())
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
 
@@ -64,7 +64,7 @@ class ReporteRepository(private val api: EcoVoltApi) {
             Result.success(bytes)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
     }

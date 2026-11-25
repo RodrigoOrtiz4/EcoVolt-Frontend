@@ -20,8 +20,31 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class LoginRequest(val usuario: String, val contrasena: String)
 
+// Solo se registran alumnos: con el código de 6 caracteres de su grupo y una pregunta de seguridad
 @Serializable
-data class RegistroRequest(val nombre: String, val usuario: String, val contrasena: String)
+data class RegistroRequest(
+    val nombre: String,
+    val usuario: String,
+    val contrasena: String,
+    @SerialName("codigo_grupo") val codigoGrupo: String,
+    val pregunta: String,
+    val respuesta: String
+)
+
+@Serializable
+data class PreguntaSeguridadRequest(val usuario: String)
+
+@Serializable
+data class PreguntaSeguridadResponse(val pregunta: String)
+
+@Serializable
+data class RecuperarContrasenaRequest(val usuario: String, val respuesta: String, val nueva: String)
+
+// Resultado del paso 1 de la recuperación: la pregunta del alumno, o por qué no se pudo obtener
+sealed interface RespuestaPregunta {
+    data class Encontrada(val pregunta: String) : RespuestaPregunta
+    data class Rechazada(val rechazo: RespuestaAuth.Rechazada) : RespuestaPregunta
+}
 
 @Serializable
 data class CambioContrasenaRequest(val actual: String, val nueva: String)
@@ -57,8 +80,30 @@ class AuthApi(private val client: HttpClient) {
     suspend fun login(usuario: String, contrasena: String): RespuestaAuth =
         enviar(AppConfig.LOGIN_PATH, json.encodeToString(LoginRequest(usuario, contrasena)))
 
-    suspend fun registrar(nombre: String, usuario: String, contrasena: String): RespuestaAuth =
-        enviar(AppConfig.REGISTER_PATH, json.encodeToString(RegistroRequest(nombre, usuario, contrasena)))
+    suspend fun registrar(datos: RegistroRequest): RespuestaAuth =
+        enviar(AppConfig.REGISTER_PATH, json.encodeToString(datos))
+
+    // POST /auth/recuperar/pregunta: la pregunta de seguridad que eligió el alumno al registrarse
+    suspend fun preguntaSeguridad(usuario: String): RespuestaPregunta {
+        val respuesta = client.post("${AppConfig.BASE_URL}${AppConfig.RECUPERAR_PREGUNTA_PATH}") {
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(PreguntaSeguridadRequest(usuario)))
+        }
+        return if (respuesta.status.isSuccess()) {
+            RespuestaPregunta.Encontrada(json.decodeFromString<PreguntaSeguridadResponse>(respuesta.bodyAsText()).pregunta)
+        } else {
+            RespuestaPregunta.Rechazada(rechazo(respuesta))
+        }
+    }
+
+    // POST /auth/recuperar: null si el servidor cambió la contraseña, o el rechazo con su motivo
+    suspend fun recuperarContrasena(usuario: String, respuesta: String, nueva: String): RespuestaAuth.Rechazada? {
+        val r = client.post("${AppConfig.BASE_URL}${AppConfig.RECUPERAR_PATH}") {
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(RecuperarContrasenaRequest(usuario, respuesta, nueva)))
+        }
+        return if (r.status.isSuccess()) null else rechazo(r)
+    }
 
     // Devuelve null si el servidor aceptó el cambio, o el rechazo con su motivo
     suspend fun cambiarContrasena(token: String, actual: String, nueva: String): RespuestaAuth.Rechazada? {

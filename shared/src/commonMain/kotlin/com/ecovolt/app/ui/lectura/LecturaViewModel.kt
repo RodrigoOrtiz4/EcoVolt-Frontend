@@ -2,8 +2,8 @@ package com.ecovolt.app.ui.lectura
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecovolt.app.data.remote.SesionExpiradaException
 import com.ecovolt.app.data.remote.ServidorRechazoException
+import com.ecovolt.app.data.remote.SesionExpiradaException
 import com.ecovolt.app.data.repository.LecturaRepository
 import com.ecovolt.app.model.Lectura
 import com.ecovolt.app.model.MomentoLectura
@@ -12,6 +12,7 @@ import com.ecovolt.app.service.CicloLectura
 import com.ecovolt.app.service.CicloSemanal
 import com.ecovolt.app.service.ExtractorLectura
 import com.ecovolt.app.service.LectorMedidor
+import com.ecovolt.app.service.PasadaOcr
 import com.ecovolt.app.service.ResultadoCaptura
 import com.ecovolt.app.service.Validador
 import com.ecovolt.app.service.fechaHoy
@@ -157,7 +158,9 @@ class LecturaViewModel(
         lector.capturar { resultado ->
             when (resultado) {
                 is ResultadoCaptura.Texto -> {
-                    val candidatos = ExtractorLectura.candidatos(resultado.texto)
+                    // La lectura anterior ayuda a elegir: el medidor solo avanza
+                    val pasadas = resultado.pasadas.ifEmpty { listOf(PasadaOcr.deTexto(resultado.texto)) }
+                    val candidatos = ExtractorLectura.candidatos(pasadas, _estado.value.anterior?.valorKwh)
                     _estado.update {
                         it.copy(
                             leyendo = false,

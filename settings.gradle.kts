@@ -29,3 +29,4 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+include(":webApp")      // versión web (navegador) de la app

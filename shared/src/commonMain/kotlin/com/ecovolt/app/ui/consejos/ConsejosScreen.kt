@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.ecovolt.app.model.AmbitoConsejo
 import com.ecovolt.app.model.Consejo
 import com.ecovolt.app.service.formatoNumero
+import com.ecovolt.app.ui.adaptativo.columnasDisponibles
+import com.ecovolt.app.ui.adaptativo.itemsEnRejilla
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.ChipOpcion
 import com.ecovolt.app.ui.components.ColoresChip
@@ -46,6 +48,7 @@ import com.ecovolt.app.ui.theme.EcoColores
 fun ConsejosScreen(viewModel: ConsejosViewModel, alVolver: (() -> Unit)? = null) {
     val estado by viewModel.estado.collectAsState()
     LaunchedEffect(Unit) { viewModel.cargar() }
+    val columnas = columnasDisponibles(anchoMinimo = 320.dp)
 
     Column(Modifier.fillMaxSize().background(EcoColores.Fondo)) {
         EncabezadoPantalla(
@@ -61,7 +64,7 @@ fun ConsejosScreen(viewModel: ConsejosViewModel, alVolver: (() -> Unit)? = null)
 
         LazyColumn(
             modifier = Modifier.weight(1f).then(if (alVolver != null) Modifier.navigationBarsPadding() else Modifier),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = margenLateral(), end = margenLateral(), top = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -100,7 +103,7 @@ fun ConsejosScreen(viewModel: ConsejosViewModel, alVolver: (() -> Unit)? = null)
                 item { Aviso(TipoAviso.INFO, null, mensaje) }
             }
 
-            items(estado.visibles, key = { it.id }) { consejo -> TarjetaConsejo(consejo) }
+            itemsEnRejilla(estado.visibles, columnas, clave = { it.id }) { consejo -> TarjetaConsejo(consejo) }
         }
     }
 }

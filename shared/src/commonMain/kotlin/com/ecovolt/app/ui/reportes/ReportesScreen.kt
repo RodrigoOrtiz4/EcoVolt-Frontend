@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,8 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +40,9 @@ import com.ecovolt.app.model.Reporte
 import com.ecovolt.app.model.TipoReporte
 import com.ecovolt.app.model.Usuario
 import com.ecovolt.app.service.aImagen
+import com.ecovolt.app.ui.adaptativo.columnasDisponibles
+import com.ecovolt.app.ui.adaptativo.itemsEnRejilla
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BotonCircular
 import com.ecovolt.app.ui.components.BotonPrincipal
@@ -76,6 +80,7 @@ fun ReportesScreen(
     val estado by viewModel.estado.collectAsState()
     val atiende = usuario.rol.atiendeReportes
     LaunchedEffect(Unit) { viewModel.cargar() }
+    val columnas = columnasDisponibles(anchoMinimo = 380.dp, maximo = 2)
 
     Column(Modifier.fillMaxSize().background(EcoColores.Fondo)) {
         EncabezadoPantalla(
@@ -92,11 +97,19 @@ fun ReportesScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+            contentPadding = PaddingValues(horizontal = margenLateral(), vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                BotonPrincipal(texto = "Reportar situación", icono = EcoIconos.CircleAlert, alPulsar = alNuevoReporte)
+                // En pantallas anchas el botón no se estira de lado a lado
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                    BotonPrincipal(
+                        texto = "Reportar situación",
+                        icono = EcoIconos.CircleAlert,
+                        alPulsar = alNuevoReporte,
+                        modifier = if (columnas > 1) Modifier.widthIn(max = 380.dp) else Modifier
+                    )
+                }
             }
             item {
                 Row(
@@ -135,7 +148,7 @@ fun ReportesScreen(
                     )
                 }
             }
-            items(estado.visibles, key = { it.id }) { reporte ->
+            itemsEnRejilla(estado.visibles, columnas, clave = { it.id }) { reporte ->
                 TarjetaReporte(
                     reporte = reporte,
                     atiende = atiende,

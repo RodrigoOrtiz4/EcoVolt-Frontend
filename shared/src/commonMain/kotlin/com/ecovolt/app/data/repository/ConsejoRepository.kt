@@ -24,7 +24,7 @@ class ConsejoRepository(
             Result.success(consejos)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(e)
         }
 }

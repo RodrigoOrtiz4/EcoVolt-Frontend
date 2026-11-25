@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">EcoVolt</string>
+    <!-- Canal que usa Firebase para las notificaciones que no indican uno (ver CanalNotificaciones.kt) -->
+    <string name="canal_notificaciones_id" translatable="false">ecovolt_avisos</string>
 </resources>

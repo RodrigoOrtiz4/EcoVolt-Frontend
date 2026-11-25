@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ecovolt.app.model.Rol
 import com.ecovolt.app.model.Usuario
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BotonPrincipal
 import com.ecovolt.app.ui.components.BotonTexto
@@ -57,7 +58,8 @@ private fun ejemploUsuario(rol: Rol, personal: Boolean): String = when {
 }
 
 // Inicio de sesión. `personal` = acceso de adultos (responsable, director, docente);
-// si es false es el acceso de alumnos, que además permite crear una cuenta.
+// si es false es el acceso de alumnos, que además permite crear una cuenta (con código de grupo)
+// y recuperar la contraseña con la pregunta de seguridad.
 @Composable
 fun LoginScreen(
     viewModel: LoginViewModel,
@@ -65,6 +67,7 @@ fun LoginScreen(
     aviso: String?,
     alVolver: () -> Unit,
     alIrARegistro: () -> Unit,
+    alRecuperar: () -> Unit,
     alEntrar: (Usuario) -> Unit
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -82,7 +85,7 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .padding(horizontal = margenLateral(), vertical = 24.dp)
         ) {
             Text("Bienvenido de nuevo", style = MaterialTheme.typography.headlineLarge, color = EcoColores.Texto)
             Spacer(Modifier.height(6.dp))
@@ -100,7 +103,7 @@ fun LoginScreen(
                 ) {
                     ROLES_ADULTOS.forEach { (rol, colores) ->
                         ChipOpcion(
-                            texto = if (rol == Rol.RESPONSABLE) "Responsable" else rol.etiqueta,
+                            texto = if (rol == Rol.RESPONSABLE) "Prueba multiplataforma" else rol.etiqueta,
                             seleccionado = estado.rolElegido == rol,
                             alPulsar = { viewModel.elegirRol(rol) },
                             colores = colores
@@ -146,7 +149,8 @@ fun LoginScreen(
             )
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { mostrarAyuda = true }) {
+                // Alumnos: recuperan con su pregunta de seguridad. Personal: lo restablece la dirección.
+                TextButton(onClick = { if (personal) mostrarAyuda = true else alRecuperar() }, enabled = !estado.cargando) {
                     Text("¿Olvidaste tu contraseña?", style = MaterialTheme.typography.titleSmall, color = EcoColores.Verde)
                 }
             }
@@ -188,12 +192,8 @@ fun LoginScreen(
             title = { Text("¿Olvidaste tu contraseña?", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Text(
-                    if (personal) {
-                        "Pide a la dirección de tu escuela que restablezca tu contraseña. " +
-                            "Cuando entres, cámbiala desde Perfil → Cambiar contraseña."
-                    } else {
-                        "Pide a tu docente o a la dirección que te ayuden a recuperar tu cuenta."
-                    },
+                    "Pide a la dirección de tu escuela que restablezca tu contraseña. " +
+                        "Cuando entres, cámbiala desde Perfil → Cambiar contraseña.",
                     style = MaterialTheme.typography.bodyLarge
                 )
             },

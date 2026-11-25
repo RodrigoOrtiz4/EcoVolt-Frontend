@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -31,6 +32,15 @@ kotlin {
        }
     }
     
+    // Versión web (WebAssembly). La página que la abre está en el módulo webApp.
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser {
+            // Las pruebas de commonTest ya corren en Android; así `build` no pide un Chrome instalado
+            testTask { enabled = false }
+        }
+    }
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
@@ -52,6 +62,10 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)       // ← nuevo
             implementation(libs.ktor.serialization.kotlinx.json)       // ← nuevo
             implementation(libs.kotlinx.serialization.json)            // ← nuevo
+        }
+        wasmJsMain.dependencies {
+            // Motor HTTP del navegador (fetch) para Ktor
+            implementation(libs.ktor.client.js)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

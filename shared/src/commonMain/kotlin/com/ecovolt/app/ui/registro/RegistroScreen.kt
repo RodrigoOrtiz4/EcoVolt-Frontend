@@ -25,16 +25,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.ecovolt.app.model.PREGUNTAS_SEGURIDAD
 import com.ecovolt.app.model.Usuario
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BotonPrincipal
+import com.ecovolt.app.ui.components.CampoSeleccion
 import com.ecovolt.app.ui.components.CampoTexto
 import com.ecovolt.app.ui.components.EcoIconos
 import com.ecovolt.app.ui.components.EncabezadoPantalla
 import com.ecovolt.app.ui.components.TipoAviso
 import com.ecovolt.app.ui.theme.EcoColores
 
-// Registro de alumnos. Toda cuenta nueva es de ALUMNO: el servidor decide el rol.
+// Registro de alumnos. Toda cuenta nueva es de ALUMNO (el servidor decide el rol) y necesita el
+// código de 6 caracteres del grupo, que da el docente. La pregunta de seguridad sirve para
+// recuperar la contraseña sin ayuda. El personal no se registra aquí: usa la cuenta que le da la dirección.
 @Composable
 fun RegistroScreen(
     viewModel: RegistroViewModel,
@@ -52,7 +57,7 @@ fun RegistroScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .padding(horizontal = margenLateral(), vertical = 24.dp)
         ) {
             Text("Únete a EcoVolt", style = MaterialTheme.typography.headlineLarge, color = EcoColores.Texto)
             Spacer(Modifier.height(6.dp))
@@ -67,7 +72,27 @@ fun RegistroScreen(
                 Aviso(TipoAviso.ERROR, "No pudimos crear tu cuenta", it)
             }
 
+            Spacer(Modifier.height(18.dp))
+            Aviso(
+                TipoAviso.INFO,
+                "Necesitas el código de tu grupo",
+                "Son 6 letras o números, por ejemplo ECO3A1. Pídeselo a tu docente."
+            )
+
             Spacer(Modifier.height(22.dp))
+            CampoTexto(
+                valor = estado.codigoGrupo,
+                alCambiar = viewModel::alCambiarCodigo,
+                etiqueta = "Código de grupo",
+                placeholder = "Ej. ECO3A1",
+                icono = EcoIconos.Hash,
+                error = estado.errorCodigo,
+                ayuda = "${estado.codigoGrupo.length} de 6 caracteres",
+                capitalizacion = KeyboardCapitalization.Characters,
+                teclado = KeyboardType.Ascii,
+                habilitado = !estado.cargando
+            )
+            Spacer(Modifier.height(18.dp))
             CampoTexto(
                 valor = estado.nombre,
                 alCambiar = viewModel::alCambiarNombre,
@@ -115,6 +140,37 @@ fun RegistroScreen(
                 mostrarContrasena = estado.mostrarContrasena,
                 alAlternarContrasena = viewModel::alternarContrasena,
                 teclado = KeyboardType.Password,
+                habilitado = !estado.cargando
+            )
+
+            Spacer(Modifier.height(26.dp))
+            Text("Pregunta de seguridad", style = MaterialTheme.typography.titleMedium, color = EcoColores.Texto)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Si olvidas tu contraseña, la respondes para crear una nueva.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = EcoColores.TextoSuave
+            )
+            Spacer(Modifier.height(14.dp))
+            CampoSeleccion(
+                valor = estado.pregunta,
+                opciones = PREGUNTAS_SEGURIDAD,
+                alElegir = viewModel::alElegirPregunta,
+                etiqueta = "Pregunta",
+                placeholder = "Elige una pregunta",
+                icono = EcoIconos.CircleHelp,
+                error = estado.errorPregunta,
+                habilitado = !estado.cargando
+            )
+            Spacer(Modifier.height(18.dp))
+            CampoTexto(
+                valor = estado.respuesta,
+                alCambiar = viewModel::alCambiarRespuesta,
+                etiqueta = "Respuesta",
+                placeholder = "Tu respuesta",
+                icono = EcoIconos.ShieldCheck,
+                error = estado.errorRespuesta,
+                ayuda = "No importan mayúsculas ni acentos. Que solo tú la sepas.",
                 accionIme = ImeAction.Done,
                 alAccionIme = { viewModel.registrar(alRegistrar) },
                 habilitado = !estado.cargando

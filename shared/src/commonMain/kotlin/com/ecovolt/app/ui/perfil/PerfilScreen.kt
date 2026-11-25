@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ecovolt.app.model.Rol
 import com.ecovolt.app.model.Usuario
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.EcoIconos
 import com.ecovolt.app.ui.components.EncabezadoPantalla
 import com.ecovolt.app.ui.components.Etiqueta
@@ -56,7 +57,9 @@ fun PerfilScreen(
     usuario: Usuario,
     alCambiarContrasena: () -> Unit,
     alVerConsejos: (() -> Unit)?,
-    alCerrarSesion: () -> Unit
+    alCerrarSesion: () -> Unit,
+    alVerCursos: (() -> Unit)? = null,
+    alVerGrupos: (() -> Unit)? = null      // docente y director: códigos de grupo
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
     var verAcercaDe by remember { mutableStateOf(false) }
@@ -69,7 +72,7 @@ fun PerfilScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = margenLateral(), vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Tarjeta {
@@ -105,6 +108,30 @@ fun PerfilScreen(
                     alPulsar = alCambiarContrasena,
                     alFinal = flecha
                 )
+                if (alVerGrupos != null) {
+                    Separador(Modifier.padding(vertical = 2.dp))
+                    FilaInfo(
+                        icono = EcoIconos.School,
+                        fondoIcono = EcoColores.MoradoClaro,
+                        tinteIcono = EcoColores.Morado,
+                        titulo = "Grupos y códigos",
+                        subtitulo = "Para que tus alumnos se registren",
+                        alPulsar = alVerGrupos,
+                        alFinal = flecha
+                    )
+                }
+                if (alVerCursos != null) {
+                    Separador(Modifier.padding(vertical = 2.dp))
+                    FilaInfo(
+                        icono = EcoIconos.BookOpen,
+                        fondoIcono = EcoColores.VerdeClaro,
+                        tinteIcono = EcoColores.Verde,
+                        titulo = "Cursos",
+                        subtitulo = "Aprende a cuidar la energía",
+                        alPulsar = alVerCursos,
+                        alFinal = flecha
+                    )
+                }
                 if (alVerConsejos != null) {
                     Separador(Modifier.padding(vertical = 2.dp))
                     FilaInfo(

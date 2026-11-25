@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.ecovolt.app.ui.adaptativo.margenLateral
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BotonPrincipal
 import com.ecovolt.app.ui.components.BotonTexto
@@ -38,7 +39,7 @@ import com.ecovolt.app.ui.inicio.LogoEcoVolt
 import com.ecovolt.app.ui.theme.EcoColores
 
 @Composable
-private fun Requisito(texto: String, cumplido: Boolean) {
+internal fun Requisito(texto: String, cumplido: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (cumplido) EcoIconos.Check else EcoIconos.Circle,
@@ -74,7 +75,7 @@ fun CambiarContrasenaScreen(
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = margenLateral(), vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Column {
@@ -154,7 +155,7 @@ fun ContrasenaActualizadaScreen(alIrALogin: () -> Unit) {
             .background(EcoColores.Fondo)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = margenLateral(), vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

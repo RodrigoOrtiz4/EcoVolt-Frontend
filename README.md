@@ -1,4 +1,9 @@
-This is a Kotlin Multiplatform project targeting Android.
+This is a Kotlin Multiplatform project targeting Android and Web (WebAssembly).
+
+> **Versión web:** `./gradlew :webApp:wasmJsBrowserDevelopmentRun` abre la app en http://localhost:8080.
+> Cómo publicarla (nginx, Apache, Docker, Netlify) y qué cambia respecto a Android: [docs/WEB.md](docs/WEB.md).
+>
+> **Diseño adaptativo:** la interfaz se acomoda al ancho (barra abajo en celular, riel en tablet, menú lateral y columnas en computadora): [docs/DISENO_ADAPTATIVO.md](docs/DISENO_ADAPTATIVO.md).
 
 * [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
   It contains several subfolders:
@@ -14,6 +19,8 @@ This is a Kotlin Multiplatform project targeting Android.
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
 
 - Android app: `./gradlew :androidApp:assembleDebug`
+- Web app (navegador): `./gradlew :webApp:wasmJsBrowserDevelopmentRun`
+- Web app para publicar: `./gradlew :webApp:wasmJsBrowserDistribution` → `webApp/build/dist/wasmJs/productionExecutable/`
 
 ### Running tests
 

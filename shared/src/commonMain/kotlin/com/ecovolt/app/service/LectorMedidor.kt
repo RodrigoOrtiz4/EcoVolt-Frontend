@@ -9,8 +9,14 @@ interface LectorMedidor {
 
 sealed interface ResultadoCaptura {
     // `foto` es una copia pequeña (JPG) de la foto tomada, para mostrarla al confirmar el número.
+    // `pasadas`: lo que leyó el OCR en cada tratamiento de la foto, con la posición de cada texto
+    // (si viene vacío, se usa solo `texto`). Lo aprovecha ExtractorLectura para elegir el número.
     // Es `class` y no `data class` porque un ByteArray no se compara bien con equals().
-    class Texto(val texto: String, val foto: ByteArray? = null) : ResultadoCaptura
+    class Texto(
+        val texto: String,
+        val foto: ByteArray? = null,
+        val pasadas: List<PasadaOcr> = emptyList()
+    ) : ResultadoCaptura
     data object Cancelado : ResultadoCaptura
     data class Error(val mensaje: String) : ResultadoCaptura
 }
