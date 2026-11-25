@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#167A44">
+    <meta name="description" content="EcoVolt: gestión del consumo eléctrico y brigada energética de la escuela.">
+    <title>EcoVolt</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Cámara, OCR y descargas para la app (lo usa ServiciosWeb.kt) -->
+    <script src="ecovolt-web.js"></script>
+    <!-- type="module": el código que genera Kotlin 2.4.20 usa import.meta (ver webpack.config.d) -->
+    <script type="module" src="ecovolt.js"></script>
+</head>
+<body>
+<!-- Aquí dibuja Compose la app -->
+<div id="app"></div>
+<!-- Pantalla de carga: la quita la app cuando ya se ve (ecovoltAppLista) o muestra el error -->
+<div id="cargando">
+    <div class="logo">⚡</div>
+    <p id="mensaje">Cargando EcoVolt…</p>
+    <pre id="detalle"></pre>
+    <noscript>Activa JavaScript para usar EcoVolt.</noscript>
+</div>
+</body>
+</html>

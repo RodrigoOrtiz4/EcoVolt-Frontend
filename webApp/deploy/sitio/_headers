@@ -1,0 +1,10 @@
+# Encabezados para Netlify (y Cloudflare Pages). Los demás servidores ignoran este archivo.
+/*.wasm
+  Content-Type: application/wasm
+  Cache-Control: no-cache
+/*.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/*
+  X-Content-Type-Options: nosniff
