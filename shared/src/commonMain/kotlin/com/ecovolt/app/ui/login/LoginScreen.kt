@@ -90,7 +90,7 @@ fun LoginScreen(
             Text("Bienvenido de nuevo", style = MaterialTheme.typography.headlineLarge, color = EcoColores.Texto)
             Spacer(Modifier.height(6.dp))
             Text(
-                if (personal) "Ingresa con la cuenta asignada por la dirección. (Miguel)" else "Entra con el usuario que creaste en EcoVolt.",
+                if (personal) "Ingresa con la cuenta asignada por la dirección. (Miguel Martinez Mendoza)" else "Entra con el usuario que creaste en EcoVolt.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = EcoColores.TextoSuave
             )
