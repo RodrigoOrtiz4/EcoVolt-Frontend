@@ -125,7 +125,7 @@ fun LoginScreen(
             CampoTexto(
                 valor = estado.usuario,
                 alCambiar = viewModel::alCambiarUsuario,
-                etiqueta = "Usuario (Alfredo)",
+                etiqueta = "Usuario (Alfredo Castro Mendoza)",
                 placeholder = ejemploUsuario(estado.rolElegido, personal),
                 icono = EcoIconos.User,
                 error = estado.errorUsuario,
