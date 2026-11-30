@@ -135,7 +135,7 @@ fun LoginScreen(
             CampoTexto(
                 valor = estado.contrasena,
                 alCambiar = viewModel::alCambiarContrasena,
-                etiqueta = "Contraseña (Rodrigo)",
+                etiqueta = "Contraseña (Rodrigo Ortiz Leal)",
                 placeholder = "Tu contraseña",
                 icono = EcoIconos.Lock,
                 error = estado.errorContrasena,
