@@ -103,7 +103,7 @@ fun LoginScreen(
                 ) {
                     ROLES_ADULTOS.forEach { (rol, colores) ->
                         ChipOpcion(
-                            texto = if (rol == Rol.RESPONSABLE) "Prueba multiplataforma" else rol.etiqueta,
+                            texto = if (rol == Rol.RESPONSABLE) "Responsable" else rol.etiqueta,
                             seleccionado = estado.rolElegido == rol,
                             alPulsar = { viewModel.elegirRol(rol) },
                             colores = colores
