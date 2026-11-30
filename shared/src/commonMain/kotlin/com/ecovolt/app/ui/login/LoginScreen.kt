@@ -90,7 +90,7 @@ fun LoginScreen(
             Text("Bienvenido de nuevo", style = MaterialTheme.typography.headlineLarge, color = EcoColores.Texto)
             Spacer(Modifier.height(6.dp))
             Text(
-                if (personal) "Ingresa con la cuenta asignada por la dirección." else "Entra con el usuario que creaste en EcoVolt.",
+                if (personal) "Ingresa con la cuenta asignada por la dirección. (Miguel)" else "Entra con el usuario que creaste en EcoVolt.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = EcoColores.TextoSuave
             )
@@ -125,7 +125,7 @@ fun LoginScreen(
             CampoTexto(
                 valor = estado.usuario,
                 alCambiar = viewModel::alCambiarUsuario,
-                etiqueta = "Usuario",
+                etiqueta = "Usuario (Alfredo)",
                 placeholder = ejemploUsuario(estado.rolElegido, personal),
                 icono = EcoIconos.User,
                 error = estado.errorUsuario,
@@ -135,7 +135,7 @@ fun LoginScreen(
             CampoTexto(
                 valor = estado.contrasena,
                 alCambiar = viewModel::alCambiarContrasena,
-                etiqueta = "Contraseña",
+                etiqueta = "Contraseña (Rodrigo)",
                 placeholder = "Tu contraseña",
                 icono = EcoIconos.Lock,
                 error = estado.errorContrasena,
