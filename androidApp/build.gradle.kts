@@ -75,6 +75,10 @@ android {
         }
         release {
             buildConfigField("String", "URL_SERVIDOR", "\"$urlServidor\"")
+            // Firmada con la llave de depuración de esta computadora (%USERPROFILE%\.android\debug.keystore):
+            // su SHA-1 ya está registrada en Google Cloud. Las actualizaciones solo se instalan encima si se
+            // firman con esa misma llave: respáldala. Play Store no acepta esta llave.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

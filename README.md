@@ -22,7 +22,11 @@ La dirección del backend Ktor va en `gradle.properties` (sin `/api/v1` ni diago
 | `ecovolt.urlServidor` | Versión final. Tiene que ser HTTPS, por ejemplo `https://movil.tuescuela.edu.mx` | La versión final no se compila |
 | `ecovolt.urlDesarrollo` | Versión de desarrollo. En un celular: `http://IP-de-la-computadora:3000` | Usa `http://10.0.2.2:3000` (la computadora vista desde el emulador) |
 
-El APK final sale sin firmar (`androidApp/build/outputs/apk/release/`); fírmalo con la llave del equipo antes de publicarlo en la portada web (`web/public/descargas/ecovolt.apk`). Nunca publiques el APK de desarrollo.
+La versión final apunta al Ktor de Railway (`https://ktor-ecovolt-movil.up.railway.app`) y sale **firmada con la llave de depuración** de la computadora que la compila (`%USERPROFILE%\.android\debug.keystore`), cuya SHA-1 ya está registrada en Google Cloud para «Continuar con Google». El APK queda en `androidApp/build/outputs/apk/release/androidApp-release.apk`; se publica en la portada web como `web/public/descargas/ecovolt.apk`. Nunca publiques el APK de desarrollo.
+
+- **Respalda `debug.keystore`.** Una actualización solo se instala encima de la app si se firma con la misma llave. Compilada en otra computadora (con otra llave de depuración), habría que desinstalar la app antes de instalar la nueva.
+- Para cada versión nueva sube `versionCode` (y `versionName`) en `androidApp/build.gradle.kts`.
+- Play Store no acepta esta llave: para publicar ahí habría que crear una llave propia y registrar su SHA-1 en Google Cloud.
 
 ## Leer el medidor con la cámara (OCR)
 
