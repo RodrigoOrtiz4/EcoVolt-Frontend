@@ -254,41 +254,24 @@ fun LecturaInicioScreen(
                     EcoColores.AmarilloClaro to EcoColores.Ambar,
                     EcoColores.AzulClaro to EcoColores.Azul
                 )
+                // Solo consejos: no se marcan
                 consejos.forEachIndexed { indice, (icono, titulo, subtitulo) ->
-                    val revisado = indice in estado.revisados
                     FilaInfo(
                         icono = icono,
                         fondoIcono = colores[indice].first,
                         tinteIcono = colores[indice].second,
                         titulo = titulo,
-                        subtitulo = subtitulo,
-                        alPulsar = { viewModel.alternarRevisado(indice) },
-                        alFinal = {
-                            Icon(
-                                if (revisado) EcoIconos.CircleCheck else EcoIconos.Circle,
-                                contentDescription = if (revisado) "Listo" else "Pendiente",
-                                tint = if (revisado) EcoColores.Verde else EcoColores.Borde,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
+                        subtitulo = subtitulo
                     )
                 }
             }
 
+            // Primero la foto; la captura a mano se ofrece después, si la foto no se pudo leer
             BotonPrincipal(
                 texto = if (estado.leyendo) "Leyendo el medidor..." else "Tomar foto del medidor",
                 icono = EcoIconos.Camera,
                 cargando = estado.leyendo,
                 alPulsar = { viewModel.tomarFoto(alPaso) }
-            )
-            BotonSecundario(
-                texto = "Capturar a mano",
-                icono = EcoIconos.Keyboard,
-                habilitado = !estado.leyendo,
-                alPulsar = {
-                    viewModel.iniciarManual()
-                    alPaso(PasoLectura.MANUAL)
-                }
             )
 
             estado.anterior?.let { ultima -> TarjetaUltima(ultima) }
@@ -360,17 +343,23 @@ private fun TarjetaRecordatorio(
     }
 }
 
+// Como en el historial: los kWh en su propio renglón, debajo la fecha y el tipo
 @Composable
 private fun TarjetaUltima(ultima: Lectura) {
-    Tarjeta(modifier = Modifier.aparecer(2), relleno = 12.dp) {
-        FilaInfo(
-            icono = EcoIconos.History,
-            fondoIcono = EcoColores.GrisClaro,
-            tinteIcono = EcoColores.GrisOscuro,
-            titulo = "Última lectura",
-            subtitulo = "${fechaHoraCorta(ultima.capturadaEn)} · ${ultima.tipo.etiqueta}",
-            valor = formatoKwh(ultima.valorKwh)
-        )
+    Tarjeta(modifier = Modifier.aparecer(2), relleno = 16.dp) {
+        Row(verticalAlignment = Alignment.Top) {
+            IconoEnCaja(EcoIconos.History, EcoColores.GrisClaro, EcoColores.GrisOscuro, tamano = 44.dp, tamanoIcono = 22.dp, radio = 12.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Última lectura", style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
+                Text(formatoKwh(ultima.valorKwh), style = MaterialTheme.typography.titleLarge, color = EcoColores.Texto)
+                Text(
+                    "${fechaHoraCorta(ultima.capturadaEn)} · ${ultima.tipo.etiqueta}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = EcoColores.TextoSuave
+                )
+            }
+        }
     }
 }
 
@@ -446,14 +435,6 @@ fun ConfirmarLecturaScreen(viewModel: LecturaViewModel, alVolver: () -> Unit, al
                             color = EcoColores.Texto
                         )
                         Text(" kWh", style = MaterialTheme.typography.titleLarge, color = EcoColores.Texto)
-                        Spacer(Modifier.weight(1f))
-                        ChipOpcion(
-                            texto = "Editar",
-                            seleccionado = false,
-                            alPulsar = viewModel::alternarEdicion,
-                            colores = ColoresChip.Azul,
-                            icono = EcoIconos.Pencil
-                        )
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -795,14 +776,7 @@ fun LecturaGuardadaScreen(viewModel: LecturaViewModel, alVerHistorial: () -> Uni
                 }
             }
 
-            registro.alertas.forEach { alerta ->
-                Aviso(
-                    TipoAviso.ADVERTENCIA,
-                    if (alerta.tipo == "fantasma") "Consumo fantasma" else "Consumo excesivo",
-                    alerta.mensaje.ifBlank { "Se avisó a la dirección." },
-                    icono = EcoIconos.TriangleAlert
-                )
-            }
+            // Las alertas de consumo (fantasma y excesivo) solo las ve el Administrativo: le llegan como aviso y push
 
             Spacer(Modifier.height(8.dp))
             BotonPrincipal("Ver historial", alPulsar = alVerHistorial, icono = EcoIconos.History)

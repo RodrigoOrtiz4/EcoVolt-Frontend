@@ -109,7 +109,7 @@ class AprendizajeRepository(
     fun retosGuardados(): MisRetos? = leer("mis_retos", MisRetos.serializer())
     fun retoGuardado(id: Int): Reto? = retosGuardados()?.retos?.firstOrNull { it.id == id }
 
-    // La foto es opcional; viaja en Base64 dentro del JSON (máximo 200 KB, ya comprimida).
+    // La foto es obligatoria; viaja en Base64 dentro del JSON (máximo 200 KB, ya comprimida).
     @OptIn(ExperimentalEncodingApi::class)
     suspend fun enviarReto(id: Int, foto: ByteArray?, comentario: String): Resultado<RetoEnviado> {
         val r = api.enviarReto(id, EnvioReto(comentario = comentario.trim().ifBlank { null }, fotoBase64 = foto?.let { Base64.encode(it) }))

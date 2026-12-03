@@ -214,15 +214,25 @@ private fun TarjetaReporte(reporte: Reporte, gestiona: Boolean, alAbrir: () -> U
             IconoEnCaja(icono = icono, fondo = fondo, tinte = tinta, tamano = 48.dp, tamanoIcono = 24.dp, radio = 14.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(reporte.area.nombre, style = MaterialTheme.typography.titleMedium, color = EcoColores.Texto)
+                // El estatus va en el mismo renglón que el área
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        reporte.area.nombre,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = EcoColores.Texto,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Etiqueta(reporte.estatus.etiqueta, fondoEstatus, tintaEstatus)
+                }
                 Text(
                     "${reporte.folio} · ${reporte.tipo.etiqueta} · ${fechaHoraCorta(reporte.capturadoEn)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = EcoColores.TextoSuave
                 )
             }
-            Spacer(Modifier.width(8.dp))
-            Etiqueta(reporte.estatus.etiqueta, fondoEstatus, tintaEstatus)
         }
         Spacer(Modifier.height(10.dp))
         Text(

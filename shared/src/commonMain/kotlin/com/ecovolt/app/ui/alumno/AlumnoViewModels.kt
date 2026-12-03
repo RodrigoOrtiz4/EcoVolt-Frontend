@@ -16,6 +16,8 @@ import com.ecovolt.app.ui.cursos.mensajeDe
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -65,15 +67,32 @@ class RetosViewModel(private val repository: AprendizajeRepository) : ViewModel(
 
     fun elegirTipo(tipo: String) = _estado.update { it.copy(tipo = tipo) }
 
-    // Lo llama la pantalla de envío al terminar: el reto queda "en revisión"
-    fun alEnviar(reto: Reto, mensaje: String) = _estado.update {
-        it.copy(retos = it.retos.map { x -> if (x.id == reto.id) reto else x }, tipo = reto.tipo, logro = mensaje)
+    private var quitarLogro: Job? = null
+
+    // Lo llama la pantalla de envío al terminar: el reto queda "en revisión".
+    // El mensaje de "¡Reto enviado!" se quita solo a los 6 segundos.
+    fun alEnviar(reto: Reto, mensaje: String) {
+        _estado.update {
+            it.copy(retos = it.retos.map { x -> if (x.id == reto.id) reto else x }, tipo = reto.tipo, logro = mensaje)
+        }
+        quitarLogro?.cancel()
+        quitarLogro = viewModelScope.launch {
+            delay(SEGUNDOS_LOGRO * 1000L)
+            _estado.update { it.copy(logro = null) }
+        }
     }
 
-    fun ocultarLogro() = _estado.update { it.copy(logro = null) }
+    fun ocultarLogro() {
+        quitarLogro?.cancel()
+        _estado.update { it.copy(logro = null) }
+    }
+
+    private companion object {
+        const val SEGUNDOS_LOGRO = 6
+    }
 }
 
-// ================================================================ Enviar un reto (foto opcional)
+// ================================================================ Enviar un reto (foto obligatoria)
 
 data class EnviarRetoUiState(
     val reto: Reto? = null,
@@ -124,6 +143,10 @@ class EnviarRetoViewModel(
         val actual = _estado.value
         val reto = actual.reto ?: return
         if (actual.ocupado) return
+        if (actual.foto == null) {
+            _estado.update { it.copy(errorFoto = "Toma una foto de lo que hiciste para enviar el reto.") }
+            return
+        }
         viewModelScope.launch {
             _estado.update { it.copy(enviando = true, mensaje = null) }
             when (val r = repository.enviarReto(reto.id, actual.foto?.bytes, actual.comentario)) {

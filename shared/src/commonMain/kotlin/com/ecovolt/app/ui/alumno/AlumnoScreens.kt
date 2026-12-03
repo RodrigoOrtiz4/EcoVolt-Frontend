@@ -164,10 +164,6 @@ private fun TarjetaReto(reto: Reto, alEnviar: () -> Unit) {
                 Text(reto.titulo, style = MaterialTheme.typography.titleMedium, color = EcoColores.Texto)
                 Spacer(Modifier.height(4.dp))
                 Text(reto.descripcion, style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave)
-                if (reto.docente.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text("Lo propuso ${reto.docente}", style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
-                }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -230,7 +226,7 @@ fun EnviarRetoScreen(viewModel: EnviarRetoViewModel, alVolver: () -> Unit, alEnv
             }
 
             Column {
-                Text("Foto de evidencia (opcional)", style = MaterialTheme.typography.titleMedium, color = EcoColores.Texto)
+                Text("Foto de evidencia", style = MaterialTheme.typography.titleMedium, color = EcoColores.Texto)
                 Spacer(Modifier.height(8.dp))
                 val imagen = estado.foto?.let { remember(it) { it.bytes.aImagen() } }
                 if (imagen == null) {
@@ -252,7 +248,7 @@ fun EnviarRetoScreen(viewModel: EnviarRetoViewModel, alVolver: () -> Unit, alEnv
                         Spacer(Modifier.width(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(if (estado.procesandoFoto) "Preparando la foto..." else "Agrega una foto", style = MaterialTheme.typography.titleMedium, color = EcoColores.Texto)
-                            Text("Ayuda a tu docente a validarlo.", style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
+                            Text("Es obligatoria: así tu docente puede validarlo.", style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
                         }
                         Icon(EcoIconos.ChevronRight, contentDescription = null, tint = EcoColores.Azul)
                     }

@@ -54,7 +54,7 @@ sealed interface Screen {
     data class Leccion(val leccionId: Int) : Screen
     data class Posiciones(val grupoId: Int?) : Screen       // null = el grupo del alumno
     data object UnirseGrupo : Screen
-    data class EnviarReto(val retoId: Int) : Screen         // foto opcional y comentario; lo valida el docente
+    data class EnviarReto(val retoId: Int) : Screen         // foto obligatoria y comentario; lo valida el docente
 
     // Otras
     data object Accesibilidad : Screen   // letra, tema, contraste y animaciones (con o sin sesión)

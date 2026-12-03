@@ -506,6 +506,7 @@ fun AppNavHost(
                     alVerAvisos = alVerAvisos,
                     avisosSinLeer = avisosSinLeer,
                     alAccesibilidad = { mensajePerfil = null; nav.ir(Screen.Accesibilidad) },
+                    alCambiarGrupo = if (u.rol == Rol.ALUMNO) { { mensajePerfil = null; nav.ir(Screen.UnirseGrupo) } } else null,
                     google = if (clienteGoogle != null || u.googleCorreo != null) estadoGoogle else null,
                     alVincularGoogle = {
                         val cliente = clienteGoogle

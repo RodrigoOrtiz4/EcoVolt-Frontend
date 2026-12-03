@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ecovolt.app.model.Rol
 import com.ecovolt.app.model.Usuario
@@ -67,6 +68,8 @@ fun PerfilScreen(
     alVerAvisos: () -> Unit = {},
     avisosSinLeer: Int = 0,
     alAccesibilidad: () -> Unit = {},
+    // Solo alumnos: cambiarse a otro grupo con el código del docente
+    alCambiarGrupo: (() -> Unit)? = null,
     // Google (migración 012): null = la API no lo tiene configurado y la cuenta no está vinculada
     google: EstadoGoogle? = null,
     alVincularGoogle: () -> Unit = {},
@@ -98,10 +101,10 @@ fun PerfilScreen(
                         Text(iniciales(usuario.nombreCompleto), style = MaterialTheme.typography.headlineLarge, color = tintaRol)
                     }
                     Spacer(Modifier.height(14.dp))
-                    Text(usuario.nombreCompleto, style = MaterialTheme.typography.headlineSmall, color = EcoColores.Texto)
-                    Text(usuario.correo, style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave)
+                    Text(usuario.nombreCompleto, style = MaterialTheme.typography.headlineSmall, color = EcoColores.Texto, textAlign = TextAlign.Center)
+                    Text(usuario.correo, style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave, textAlign = TextAlign.Center)
                     usuario.institucion?.let {
-                        Text(it.nombre, style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
+                        Text(it.nombre, style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave, textAlign = TextAlign.Center)
                     }
                     Spacer(Modifier.height(10.dp))
                     Etiqueta(usuario.etiquetaRol, fondoRol, tintaRol)
@@ -109,7 +112,8 @@ fun PerfilScreen(
                     Text(
                         usuario.rol.descripcion,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = EcoColores.TextoSuave
+                        color = EcoColores.TextoSuave,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -125,6 +129,18 @@ fun PerfilScreen(
                     alPulsar = alEditarPerfil,
                     alFinal = flecha
                 )
+                if (alCambiarGrupo != null) {
+                    Separador(Modifier.padding(vertical = 2.dp))
+                    FilaInfo(
+                        icono = EcoIconos.UserPlus,
+                        fondoIcono = EcoColores.AmarilloClaro,
+                        tinteIcono = EcoColores.Ambar,
+                        titulo = "Cambiar de grupo",
+                        subtitulo = "Con el código que te da tu docente; tus puntos se van contigo",
+                        alPulsar = alCambiarGrupo,
+                        alFinal = flecha
+                    )
+                }
                 Separador(Modifier.padding(vertical = 2.dp))
                 if (usuario.tieneContrasena) {
                     FilaInfo(

@@ -149,7 +149,8 @@ fun BotonPrincipal(
     icono: ImageVector? = null,
     habilitado: Boolean = true,
     cargando: Boolean = false,
-    color: Color = EcoColores.Verde
+    color: Color = EcoColores.Verde,
+    compacto: Boolean = false            // letra más chica, para dos botones lado a lado en pantallas angostas
 ) {
     val fuente = remember { MutableInteractionSource() }
     Button(
@@ -174,10 +175,10 @@ fun BotonPrincipal(
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), color = EcoColores.SobreColor, strokeWidth = 3.dp)
                 } else {
                     if (icono != null) {
-                        Icon(icono, contentDescription = null, modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(12.dp))
+                        Icon(icono, contentDescription = null, modifier = Modifier.size(if (compacto) 20.dp else 24.dp))
+                        Spacer(Modifier.width(if (compacto) 6.dp else 12.dp))
                     }
-                    Text(texto, style = MaterialTheme.typography.titleLarge)
+                    Text(texto, style = if (compacto) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge, maxLines = 1)
                 }
             }
         }
@@ -191,7 +192,8 @@ fun BotonSecundario(
     modifier: Modifier = Modifier,
     icono: ImageVector? = null,
     habilitado: Boolean = true,
-    color: Color = EcoColores.Verde
+    color: Color = EcoColores.Verde,
+    compacto: Boolean = false            // letra más chica, para dos botones lado a lado en pantallas angostas
 ) {
     val fuente = remember { MutableInteractionSource() }
     OutlinedButton(
@@ -209,10 +211,10 @@ fun BotonSecundario(
         )
     ) {
         if (icono != null) {
-            Icon(icono, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(12.dp))
+            Icon(icono, contentDescription = null, modifier = Modifier.size(if (compacto) 20.dp else 24.dp))
+            Spacer(Modifier.width(if (compacto) 6.dp else 12.dp))
         }
-        Text(texto, style = MaterialTheme.typography.titleLarge)
+        Text(texto, style = if (compacto) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge, maxLines = 1)
     }
 }
 

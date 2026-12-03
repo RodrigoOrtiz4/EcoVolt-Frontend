@@ -1,6 +1,12 @@
 package com.ecovolt.app.ui.historial
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import com.ecovolt.app.ui.components.IconoEnCaja
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +44,6 @@ import com.ecovolt.app.ui.components.ColoresChip
 import com.ecovolt.app.ui.components.EcoIconos
 import com.ecovolt.app.ui.components.EncabezadoPantalla
 import com.ecovolt.app.ui.components.Etiqueta
-import com.ecovolt.app.ui.components.FilaInfo
 import com.ecovolt.app.ui.components.Separador
 import com.ecovolt.app.ui.components.Tarjeta
 import com.ecovolt.app.ui.components.TipoAviso
@@ -131,27 +136,39 @@ fun HistorialScreen(viewModel: HistorialViewModel, subtitulo: String) {
     }
 }
 
-// Fecha, tipo, valor y etiquetas: captura (Foto = azul, Manual = gris) y atípica (ámbar)
+// Una sola columna: la lectura arriba, la fecha abajo y luego el tipo y quién la tomó
+// (el ícono dice si fue con foto o a mano; "Atípica" en ámbar)
 @Composable
 private fun FilaLectura(lectura: Lectura, alPulsar: (() -> Unit)?) {
     val (fondo, tinta) = coloresTipo(lectura.tipo)
-    Column {
-        FilaInfo(
-            icono = if (lectura.metodo == MetodoLectura.MANUAL) EcoIconos.Keyboard else EcoIconos.Camera,
-            fondoIcono = fondo,
-            tinteIcono = tinta,
-            titulo = fechaHoraCorta(lectura.capturadaEn),
-            subtitulo = lectura.tipo.etiqueta + (lectura.responsable?.let { " · ${it.nombre}" } ?: ""),
-            valor = formatoKwh(lectura.valorKwh),
-            alPulsar = alPulsar
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        IconoEnCaja(
+            if (lectura.metodo == MetodoLectura.MANUAL) EcoIconos.Keyboard else EcoIconos.Camera,
+            fondo, tinta, tamano = 44.dp, tamanoIcono = 22.dp, radio = 12.dp
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 72.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (lectura.metodo == MetodoLectura.OCR) Etiqueta("Foto", EcoColores.AzulClaro, EcoColores.Azul)
-            else Etiqueta("Manual", EcoColores.GrisClaro, EcoColores.GrisOscuro)
-            if (lectura.esAtipica) Etiqueta("Atípica", EcoColores.AmarilloClaro, EcoColores.Ambar)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(formatoKwh(lectura.valorKwh), style = MaterialTheme.typography.titleLarge, color = EcoColores.Texto)
+            Text(fechaHoraCorta(lectura.capturadaEn), style = MaterialTheme.typography.bodyLarge, color = EcoColores.Texto)
+            Text(
+                lectura.tipo.etiqueta + (lectura.responsable?.let { " · ${it.nombre}" } ?: ""),
+                style = MaterialTheme.typography.bodyMedium,
+                color = EcoColores.TextoSuave
+            )
+            if (lectura.esAtipica) {
+                Spacer(Modifier.height(6.dp))
+                Etiqueta("Atípica", EcoColores.AmarilloClaro, EcoColores.Ambar)
+            }
+        }
+        if (alPulsar != null) {
+            Icon(EcoIconos.ChevronRight, contentDescription = "Ver la foto", tint = EcoColores.TextoSuave)
         }
     }
 }

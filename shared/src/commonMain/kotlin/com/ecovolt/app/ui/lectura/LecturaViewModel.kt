@@ -39,7 +39,6 @@ class LecturaUiState(
     val cargando: Boolean = false,
     val errorCarga: String? = null,
     val tipo: TipoLectura = TipoLectura.INICIO,
-    val revisados: Set<Int> = emptySet(),           // consejos de "Antes de tomar la foto" ya marcados
     val leyendo: Boolean = false,                   // la cámara o el OCR están trabajando
     val uuidCliente: String = "",                   // uno por lectura; se conserva al reintentar
     val capturadaEn: String = "",
@@ -100,7 +99,6 @@ class LecturaUiState(
         cargando: Boolean = this.cargando,
         errorCarga: String? = this.errorCarga,
         tipo: TipoLectura = this.tipo,
-        revisados: Set<Int> = this.revisados,
         leyendo: Boolean = this.leyendo,
         uuidCliente: String = this.uuidCliente,
         capturadaEn: String = this.capturadaEn,
@@ -120,7 +118,7 @@ class LecturaUiState(
         mensajePendientes: String? = this.mensajePendientes,
         exitoPendientes: Boolean = this.exitoPendientes
     ) = LecturaUiState(
-        recordatorios, anterior, cargando, errorCarga, tipo, revisados, leyendo, uuidCliente, capturadaEn, foto,
+        recordatorios, anterior, cargando, errorCarga, tipo, leyendo, uuidCliente, capturadaEn, foto,
         candidatos, metodo, valor, editandoValor, errorValor, guardando, mensaje, motivoRevision, guardada,
         guardadaSinEnvio, pendientes, enviandoPendientes, mensajePendientes, exitoPendientes
     )
@@ -182,12 +180,6 @@ class LecturaViewModel(
 
     fun elegirTipo(tipo: TipoLectura) {
         _estado.update { if (tipo == TipoLectura.INICIO && it.inicioBloqueado) it else it.copy(tipo = tipo) }
-    }
-
-    fun alternarRevisado(indice: Int) {
-        _estado.update {
-            it.copy(revisados = if (indice in it.revisados) it.revisados - indice else it.revisados + indice)
-        }
     }
 
     // Empieza una lectura nueva: uuidCliente nuevo y sin datos de la anterior
@@ -332,7 +324,7 @@ class LecturaViewModel(
                     _estado.update {
                         it.copy(
                             guardando = false, guardada = r.registro, anterior = r.registro.lectura, foto = null,
-                            candidatos = emptyList(), valor = "", motivoRevision = null, revisados = emptySet()
+                            candidatos = emptyList(), valor = "", motivoRevision = null
                         )
                     }
                     irA(PasoLectura.GUARDADA)
@@ -356,7 +348,7 @@ class LecturaViewModel(
                     _estado.update {
                         it.copy(
                             guardando = false, guardada = null, guardadaSinEnvio = sinEnvio, foto = null,
-                            candidatos = emptyList(), valor = "", motivoRevision = null, revisados = emptySet()
+                            candidatos = emptyList(), valor = "", motivoRevision = null
                         )
                     }
                     irA(PasoLectura.GUARDADA)

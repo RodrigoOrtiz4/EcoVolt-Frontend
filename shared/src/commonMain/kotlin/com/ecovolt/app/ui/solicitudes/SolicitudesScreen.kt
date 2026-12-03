@@ -3,8 +3,6 @@ package com.ecovolt.app.ui.solicitudes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,7 +36,7 @@ import com.ecovolt.app.ui.components.BotonAvisos
 import com.ecovolt.app.ui.components.BotonCircular
 import com.ecovolt.app.ui.components.BotonPrincipal
 import com.ecovolt.app.ui.components.BotonSecundario
-import com.ecovolt.app.ui.components.ChipOpcion
+import com.ecovolt.app.ui.components.CampoSeleccion
 import com.ecovolt.app.ui.components.EcoIconos
 import com.ecovolt.app.ui.components.EncabezadoPantalla
 import com.ecovolt.app.ui.components.Etiqueta
@@ -144,7 +140,6 @@ fun SolicitudesScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TarjetaSolicitud(
     s: SolicitudCuenta,
@@ -175,32 +170,24 @@ private fun TarjetaSolicitud(
         Dato("Enviada", s.creadoEn?.let(::fechaHoraCorta) ?: "—")
         Dato("Cómo entrará", if (s.tieneContrasena) "Correo y contraseña" else "Con Google")
         Spacer(Modifier.height(12.dp))
-        Text("Rol que tendrá", style = MaterialTheme.typography.titleSmall, color = EcoColores.Texto)
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ROLES_ASIGNABLES.forEach { rol ->
-                ChipOpcion(
-                    texto = rol.etiqueta,
-                    seleccionado = rol == rolElegido,
-                    alPulsar = { alElegirRol(rol) },
-                    habilitado = !ocupada,
-                    modifier = Modifier.semantics { contentDescription = "Rol ${rol.etiqueta}" + if (rol == rolElegido) ", elegido" else "" }
-                )
-            }
-        }
+        // Lista desplegable: con chips los roles ocupaban varias líneas
+        CampoSeleccion(
+            valor = rolElegido.etiqueta,
+            opciones = ROLES_ASIGNABLES.map { it.etiqueta },
+            alElegir = { etiqueta -> ROLES_ASIGNABLES.firstOrNull { it.etiqueta == etiqueta }?.let(alElegirRol) },
+            etiqueta = "Rol que tendrá",
+            icono = EcoIconos.UserPlus,
+            habilitado = !ocupada
+        )
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BotonSecundario(
                 texto = "Rechazar", icono = EcoIconos.X, alPulsar = alRechazar,
-                habilitado = !ocupada && !otraOcupada, color = EcoColores.Rojo, modifier = Modifier.weight(1f)
+                habilitado = !ocupada && !otraOcupada, color = EcoColores.Rojo, modifier = Modifier.weight(1f), compacto = true
             )
             BotonPrincipal(
                 texto = "Aceptar", icono = EcoIconos.Check, alPulsar = alAceptar,
-                cargando = ocupada, habilitado = !otraOcupada, modifier = Modifier.weight(1f)
+                cargando = ocupada, habilitado = !otraOcupada, modifier = Modifier.weight(1f), compacto = true
             )
         }
     }
