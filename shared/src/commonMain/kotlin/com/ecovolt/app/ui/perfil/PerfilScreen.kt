@@ -30,7 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ecovolt.app.model.Rol
 import com.ecovolt.app.model.Usuario
+import com.ecovolt.app.ui.components.aparecer
+import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.EcoIconos
+import com.ecovolt.app.ui.components.LogoGoogle
+import com.ecovolt.app.ui.components.TipoAviso
 import com.ecovolt.app.ui.components.EncabezadoPantalla
 import com.ecovolt.app.ui.components.Etiqueta
 import com.ecovolt.app.ui.components.FilaInfo
@@ -41,8 +45,9 @@ import com.ecovolt.app.ui.theme.EcoColores
 
 // Colores de la etiqueta de cada rol (los mismos de los chips del login)
 fun coloresRol(rol: Rol): Pair<Color, Color> = when (rol) {
-    Rol.RESPONSABLE -> EcoColores.VerdeClaro to EcoColores.Verde
-    Rol.DIRECTOR -> EcoColores.AzulClaro to EcoColores.Azul
+    Rol.RESPONSABLE_LECTURA -> EcoColores.VerdeClaro to EcoColores.Verde
+    Rol.ADMINISTRATIVO -> EcoColores.AzulClaro to EcoColores.Azul
+    Rol.OPERATIVO -> EcoColores.RojoClaro to EcoColores.Rojo
     Rol.DOCENTE -> EcoColores.MoradoClaro to EcoColores.Morado
     Rol.ALUMNO -> EcoColores.AmarilloClaro to EcoColores.Ambar
 }
@@ -54,11 +59,21 @@ private fun iniciales(nombre: String): String =
 @Composable
 fun PerfilScreen(
     usuario: Usuario,
+    mensaje: String?,                      // "¡Datos guardados correctamente!" al volver de una edición
+    alEditarPerfil: () -> Unit,
     alCambiarContrasena: () -> Unit,
     alVerConsejos: (() -> Unit)?,
-    alCerrarSesion: () -> Unit
+    alCerrarSesion: () -> Unit,
+    alVerAvisos: () -> Unit = {},
+    avisosSinLeer: Int = 0,
+    alAccesibilidad: () -> Unit = {},
+    // Google (migración 012): null = la API no lo tiene configurado y la cuenta no está vinculada
+    google: EstadoGoogle? = null,
+    alVincularGoogle: () -> Unit = {},
+    alDesvincularGoogle: () -> Unit = {}
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
+    var confirmarDesvincular by remember { mutableStateOf(false) }
     var verAcercaDe by remember { mutableStateOf(false) }
     val (fondoRol, tintaRol) = coloresRol(usuario.rol)
     val flecha: @Composable () -> Unit = { Icon(EcoIconos.ChevronRight, contentDescription = null, tint = EcoColores.TextoSuave) }
@@ -72,19 +87,24 @@ fun PerfilScreen(
                 .padding(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            mensaje?.let { Aviso(TipoAviso.EXITO, null, it) }
+            google?.error?.let { Aviso(TipoAviso.ERROR, "Cuenta de Google", it) }
             Tarjeta {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier.size(88.dp).clip(CircleShape).background(fondoRol),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(iniciales(usuario.nombre), style = MaterialTheme.typography.headlineLarge, color = tintaRol)
+                        Text(iniciales(usuario.nombreCompleto), style = MaterialTheme.typography.headlineLarge, color = tintaRol)
                     }
                     Spacer(Modifier.height(14.dp))
-                    Text(usuario.nombre, style = MaterialTheme.typography.headlineSmall, color = EcoColores.Texto)
-                    Text("@${usuario.usuario}", style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave)
+                    Text(usuario.nombreCompleto, style = MaterialTheme.typography.headlineSmall, color = EcoColores.Texto)
+                    Text(usuario.correo, style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave)
+                    usuario.institucion?.let {
+                        Text(it.nombre, style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
+                    }
                     Spacer(Modifier.height(10.dp))
-                    Etiqueta(usuario.rol.etiqueta, fondoRol, tintaRol)
+                    Etiqueta(usuario.etiquetaRol, fondoRol, tintaRol)
                     Spacer(Modifier.height(12.dp))
                     Text(
                         usuario.rol.descripcion,
@@ -94,15 +114,72 @@ fun PerfilScreen(
                 }
             }
 
-            TituloSeccion("Cuenta")
-            Tarjeta(relleno = 12.dp) {
+            TituloSeccion("Cuenta", modifier = Modifier.aparecer(1))
+            Tarjeta(modifier = Modifier.aparecer(2), relleno = 12.dp) {
                 FilaInfo(
-                    icono = EcoIconos.KeyRound,
-                    fondoIcono = EcoColores.VerdeClaro,
-                    tinteIcono = EcoColores.Verde,
-                    titulo = "Cambiar contraseña",
-                    subtitulo = "Mínimo 8 caracteres, una mayúscula y un número",
-                    alPulsar = alCambiarContrasena,
+                    icono = EcoIconos.User,
+                    fondoIcono = EcoColores.AzulClaro,
+                    tinteIcono = EcoColores.Azul,
+                    titulo = "Mis datos",
+                    subtitulo = "Nombre, apellido y teléfono",
+                    alPulsar = alEditarPerfil,
+                    alFinal = flecha
+                )
+                Separador(Modifier.padding(vertical = 2.dp))
+                if (usuario.tieneContrasena) {
+                    FilaInfo(
+                        icono = EcoIconos.KeyRound,
+                        fondoIcono = EcoColores.VerdeClaro,
+                        tinteIcono = EcoColores.Verde,
+                        titulo = "Cambiar contraseña",
+                        subtitulo = "Mínimo 8 caracteres, una mayúscula, un número y un carácter especial",
+                        alPulsar = alCambiarContrasena,
+                        alFinal = flecha
+                    )
+                } else {
+                    // Cuenta creada con Google (migración 013): no hay contraseña que cambiar
+                    FilaInfo(
+                        icono = EcoIconos.KeyRound,
+                        fondoIcono = EcoColores.AzulClaro,
+                        tinteIcono = EcoColores.Azul,
+                        titulo = "Contraseña",
+                        subtitulo = "Tu cuenta entra con Google y no tiene contraseña, así que aquí no puedes cambiarla ni restablecerla. " +
+                            "Si necesitas una, cierra sesión y usa «¿Olvidaste tu contraseña?»: te enviamos un código a tu correo."
+                    )
+                }
+                if (google != null) {
+                    Separador(Modifier.padding(vertical = 2.dp))
+                    FilaInfo(
+                        icono = LogoGoogle,
+                        fondoIcono = EcoColores.Superficie,
+                        tinteIcono = Color.Unspecified,
+                        titulo = "Cuenta de Google",
+                        subtitulo = when {
+                            google.cargando -> "Un momento..."
+                            usuario.googleCorreo != null && !usuario.tieneContrasena ->
+                                "${usuario.googleCorreo}. Es tu forma de entrar, por eso no se puede desvincular."
+                            usuario.googleCorreo != null -> "Vinculada con ${usuario.googleCorreo}"
+                            else -> "Vincúlala para entrar sin escribir tu contraseña"
+                        },
+                        // Sin contraseña, desvincular la dejaría sin forma de entrar
+                        alPulsar = if (google.cargando || (usuario.googleCorreo != null && !usuario.tieneContrasena)) null else {
+                            { if (usuario.googleCorreo != null) confirmarDesvincular = true else alVincularGoogle() }
+                        },
+                        alFinal = if (usuario.googleCorreo != null && !usuario.tieneContrasena) null else flecha
+                    )
+                }
+                Separador(Modifier.padding(vertical = 2.dp))
+                FilaInfo(
+                    icono = EcoIconos.Bell,
+                    fondoIcono = EcoColores.RojoClaro,
+                    tinteIcono = EcoColores.Rojo,
+                    titulo = "Avisos",
+                    subtitulo = when (avisosSinLeer) {
+                        0 -> "Reportes, alertas y recordatorios"
+                        1 -> "1 sin leer"
+                        else -> "$avisosSinLeer sin leer"
+                    },
+                    alPulsar = alVerAvisos,
                     alFinal = flecha
                 )
                 if (alVerConsejos != null) {
@@ -119,6 +196,16 @@ fun PerfilScreen(
                 }
                 Separador(Modifier.padding(vertical = 2.dp))
                 FilaInfo(
+                    icono = EcoIconos.Accesibilidad,
+                    fondoIcono = EcoColores.VerdeClaro,
+                    tinteIcono = EcoColores.Verde,
+                    titulo = "Accesibilidad",
+                    subtitulo = "Tamaño de letra, modo oscuro y contraste",
+                    alPulsar = alAccesibilidad,
+                    alFinal = flecha
+                )
+                Separador(Modifier.padding(vertical = 2.dp))
+                FilaInfo(
                     icono = EcoIconos.CircleHelp,
                     fondoIcono = EcoColores.AzulClaro,
                     tinteIcono = EcoColores.Azul,
@@ -129,7 +216,7 @@ fun PerfilScreen(
                 )
             }
 
-            Tarjeta(relleno = 12.dp) {
+            Tarjeta(modifier = Modifier.aparecer(3), relleno = 12.dp) {
                 FilaInfo(
                     icono = EcoIconos.LogOut,
                     fondoIcono = EcoColores.RojoClaro,
@@ -147,7 +234,7 @@ fun PerfilScreen(
         AlertDialog(
             onDismissRequest = { confirmarSalida = false },
             title = { Text("¿Cerrar sesión?", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("Tendrás que volver a escribir tu usuario y contraseña para entrar.", style = MaterialTheme.typography.bodyLarge) },
+            text = { Text("Tendrás que volver a escribir tu correo y tu contraseña para entrar.", style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmarSalida = false
@@ -158,6 +245,33 @@ fun PerfilScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmarSalida = false }) {
+                    Text("Cancelar", style = MaterialTheme.typography.titleMedium, color = EcoColores.TextoSuave)
+                }
+            },
+            containerColor = EcoColores.Superficie
+        )
+    }
+
+    if (confirmarDesvincular) {
+        AlertDialog(
+            onDismissRequest = { confirmarDesvincular = false },
+            title = { Text("¿Desvincular Google?", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Text(
+                    "Ya no podrás entrar con ${usuario.googleCorreo ?: "tu cuenta de Google"}. Seguirás entrando con tu correo y tu contraseña.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarDesvincular = false
+                    alDesvincularGoogle()
+                }) {
+                    Text("Desvincular", style = MaterialTheme.typography.titleMedium, color = EcoColores.Rojo)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarDesvincular = false }) {
                     Text("Cancelar", style = MaterialTheme.typography.titleMedium, color = EcoColores.TextoSuave)
                 }
             },
@@ -185,3 +299,6 @@ fun PerfilScreen(
         )
     }
 }
+
+// Estado de la fila "Cuenta de Google" del perfil
+data class EstadoGoogle(val cargando: Boolean = false, val error: String? = null)

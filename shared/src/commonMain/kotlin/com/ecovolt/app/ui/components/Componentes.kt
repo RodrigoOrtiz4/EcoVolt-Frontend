@@ -1,9 +1,17 @@
 package com.ecovolt.app.ui.components
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +43,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,12 +65,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import com.ecovolt.app.service.aImagen
 import com.ecovolt.app.ui.theme.EcoColores
+import com.ecovolt.app.ui.theme.LocalReducirAnimaciones
 
 // Piezas de interfaz que se repiten en varias pantallas. Así todas se ven igual que en Figma
 // y un cambio de estilo se hace en un solo lugar.
 
 private val FormaTarjeta = RoundedCornerShape(24.dp)
-private val FormaBoton = RoundedCornerShape(16.dp)
+internal val FormaBoton = RoundedCornerShape(16.dp)
 
 // ---------------------------------------------------------------- Encabezado
 
@@ -122,7 +132,7 @@ fun BotonCircular(
     tamano: Dp = 48.dp
 ) {
     Box(
-        modifier = Modifier.size(tamano).clip(CircleShape).background(fondo).clickable(onClick = alPulsar),
+        modifier = Modifier.size(tamano).clip(CircleShape).background(fondo).pulsable(alPulsar = alPulsar),
         contentAlignment = Alignment.Center
     ) {
         Icon(icono, contentDescription = descripcion, tint = tinte, modifier = Modifier.size(tamano * 0.46f))
@@ -141,27 +151,35 @@ fun BotonPrincipal(
     cargando: Boolean = false,
     color: Color = EcoColores.Verde
 ) {
+    val fuente = remember { MutableInteractionSource() }
     Button(
         onClick = alPulsar,
         enabled = habilitado && !cargando,
-        modifier = modifier.fillMaxWidth().height(58.dp),
+        modifier = modifier.efectoPresion(fuente).fillMaxWidth().height(58.dp),
+        interactionSource = fuente,
         shape = FormaBoton,
         colors = ButtonDefaults.buttonColors(
             containerColor = color,
-            contentColor = Color.White,
+            contentColor = EcoColores.SobreColor,
             disabledContainerColor = color.copy(alpha = 0.45f),
-            disabledContentColor = Color.White
+            disabledContentColor = EcoColores.SobreColor
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 1.dp)
     ) {
-        if (cargando) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White, strokeWidth = 3.dp)
-        } else {
-            if (icono != null) {
-                Icon(icono, contentDescription = null, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(12.dp))
+        // Cambia suave entre el texto y la ruedita de "cargando"
+        val reducir = LocalReducirAnimaciones.current
+        Crossfade(targetState = cargando, animationSpec = if (reducir) snap() else tween(Duracion.CORTA), label = "boton") { ocupado ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (ocupado) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = EcoColores.SobreColor, strokeWidth = 3.dp)
+                } else {
+                    if (icono != null) {
+                        Icon(icono, contentDescription = null, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Text(texto, style = MaterialTheme.typography.titleLarge)
+                }
             }
-            Text(texto, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -175,10 +193,12 @@ fun BotonSecundario(
     habilitado: Boolean = true,
     color: Color = EcoColores.Verde
 ) {
+    val fuente = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = alPulsar,
         enabled = habilitado,
-        modifier = modifier.fillMaxWidth().height(58.dp),
+        modifier = modifier.efectoPresion(fuente).fillMaxWidth().height(58.dp),
+        interactionSource = fuente,
         shape = FormaBoton,
         border = BorderStroke(2.dp, if (habilitado) color else color.copy(alpha = 0.4f)),
         colors = ButtonDefaults.outlinedButtonColors(
@@ -235,6 +255,7 @@ fun Aviso(
     val colores = coloresDe(tipo)
     Row(
         modifier = modifier
+            .aparecer()
             .fillMaxWidth()
             .clip(FormaTarjeta)
             .background(colores.fondo)
@@ -317,7 +338,7 @@ fun FilaInfo(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier)
+            .then(if (alPulsar != null) Modifier.pulsable(alPulsar = alPulsar) else Modifier)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -354,12 +375,12 @@ fun TituloSeccion(texto: String, modifier: Modifier = Modifier, accion: (@Compos
 // Colores de un chip: lleno cuando está elegido, suave cuando no
 class ColoresChip(val fondoElegido: Color, val textoElegido: Color, val fondo: Color, val texto: Color) {
     companion object {
-        val Verde = ColoresChip(EcoColores.Verde, Color.White, EcoColores.VerdeClaro, EcoColores.Verde)
-        val Azul = ColoresChip(EcoColores.Azul, Color.White, EcoColores.AzulClaro, EcoColores.Azul)
-        val Morado = ColoresChip(EcoColores.Morado, Color.White, EcoColores.MoradoClaro, EcoColores.Morado)
-        val Ambar = ColoresChip(EcoColores.Ambar, Color.White, EcoColores.AmarilloClaro, EcoColores.Ambar)
-        val Rojo = ColoresChip(EcoColores.Rojo, Color.White, EcoColores.RojoClaro, EcoColores.Rojo)
-        val Gris = ColoresChip(EcoColores.GrisOscuro, Color.White, EcoColores.GrisClaro, EcoColores.GrisOscuro)
+        val Verde get() = ColoresChip(EcoColores.Verde, EcoColores.SobreColor, EcoColores.VerdeClaro, EcoColores.Verde)
+        val Azul get() = ColoresChip(EcoColores.Azul, EcoColores.SobreColor, EcoColores.AzulClaro, EcoColores.Azul)
+        val Morado get() = ColoresChip(EcoColores.Morado, EcoColores.SobreColor, EcoColores.MoradoClaro, EcoColores.Morado)
+        val Ambar get() = ColoresChip(EcoColores.Ambar, EcoColores.SobreColor, EcoColores.AmarilloClaro, EcoColores.Ambar)
+        val Rojo get() = ColoresChip(EcoColores.Rojo, EcoColores.SobreColor, EcoColores.RojoClaro, EcoColores.Rojo)
+        val Gris get() = ColoresChip(EcoColores.GrisOscuro, EcoColores.SobreColor, EcoColores.GrisClaro, EcoColores.GrisOscuro)
     }
 }
 
@@ -373,13 +394,21 @@ fun ChipOpcion(
     icono: ImageVector? = null,
     habilitado: Boolean = true
 ) {
-    val fondo = if (seleccionado) colores.fondoElegido else colores.fondo
-    val tinta = if (seleccionado) colores.textoElegido else colores.texto
+    // Al elegirlo, el color cambia suave en lugar de saltar
+    val reducir = LocalReducirAnimaciones.current
+    val fondo by animateColorAsState(
+        if (seleccionado) colores.fondoElegido else colores.fondo,
+        if (reducir) snap() else tween(Duracion.MEDIA), label = "fondoChip"
+    )
+    val tinta by animateColorAsState(
+        if (seleccionado) colores.textoElegido else colores.texto,
+        if (reducir) snap() else tween(Duracion.MEDIA), label = "tintaChip"
+    )
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(fondo)
-            .clickable(enabled = habilitado, onClick = alPulsar)
+            .pulsable(habilitado = habilitado, alPulsar = alPulsar)
             .padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -426,8 +455,11 @@ fun CampoTexto(
     accionIme: ImeAction = ImeAction.Next,
     alAccionIme: (() -> Unit)? = null,
     lineas: Int = 1,
-    habilitado: Boolean = true
+    habilitado: Boolean = true,
+    // Se ve y se puede leer en voz alta, pero no se edita (p. ej. el nombre tomado de Google)
+    soloLectura: Boolean = false
 ) {
+    val fondo = if (soloLectura) EcoColores.GrisClaro else EcoColores.Superficie
     Column(modifier.fillMaxWidth()) {
         if (etiqueta != null) {
             Text(etiqueta, style = MaterialTheme.typography.titleSmall, color = EcoColores.Texto)
@@ -438,6 +470,7 @@ fun CampoTexto(
             onValueChange = alCambiar,
             modifier = Modifier.fillMaxWidth(),
             enabled = habilitado,
+            readOnly = soloLectura,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = EcoColores.Texto),
             placeholder = if (placeholder != null) {
                 { Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave) }
@@ -483,8 +516,8 @@ fun CampoTexto(
             maxLines = if (lineas == 1) 1 else lineas + 3,
             shape = FormaBoton,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = EcoColores.Superficie,
-                unfocusedContainerColor = EcoColores.Superficie,
+                focusedContainerColor = fondo,
+                unfocusedContainerColor = fondo,
                 disabledContainerColor = EcoColores.GrisClaro,
                 errorContainerColor = EcoColores.Superficie,
                 focusedBorderColor = EcoColores.Verde,
@@ -524,22 +557,35 @@ fun BarraInferior(items: List<ItemBarra>, seleccionado: Int, alElegir: (Int) -> 
                 .navigationBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
+            val reducir = LocalReducirAnimaciones.current
             items.forEachIndexed { indice, item ->
                 val activo = indice == seleccionado
-                val color = if (activo) EcoColores.Verde else EcoColores.Gris
+                // La píldora de la pestaña activa crece desde el centro y los colores cambian suave
+                val color by animateColorAsState(
+                    if (activo) EcoColores.Verde else EcoColores.Gris,
+                    if (reducir) snap() else tween(Duracion.MEDIA), label = "colorPestana"
+                )
+                val fondo by animateColorAsState(
+                    if (activo) EcoColores.VerdeClaro else Color.Transparent,
+                    if (reducir) snap() else tween(Duracion.MEDIA), label = "fondoPestana"
+                )
+                val anchoPildora by animateDpAsState(
+                    if (activo) 60.dp else 32.dp,
+                    if (reducir) snap() else spring(dampingRatio = 0.6f, stiffness = 500f), label = "pildora"
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable { alElegir(indice) }
+                        .pulsable { alElegir(indice) }
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(width = 60.dp, height = 36.dp)
+                            .size(width = anchoPildora, height = 36.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(if (activo) EcoColores.VerdeClaro else Color.Transparent),
+                            .background(fondo),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(item.icono, contentDescription = item.etiqueta, tint = color, modifier = Modifier.size(24.dp))
@@ -567,12 +613,20 @@ fun BarraProgreso(
     modifier: Modifier = Modifier,
     color: Color = EcoColores.VerdeBrillante,
     pista: Color = EcoColores.Pista,
-    alto: Dp = 12.dp
+    alto: Dp = 12.dp,
+    animar: Boolean = true
 ) {
+    // Cuando cambia el avance, la barra se llena poco a poco en lugar de saltar
+    val reducir = LocalReducirAnimaciones.current
+    val avance by animateFloatAsState(
+        targetValue = progreso.coerceIn(0f, 1f),
+        animationSpec = if (animar && !reducir) tween(700, easing = FastOutSlowInEasing) else snap(),
+        label = "progreso"
+    )
     Box(modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(50)).background(pista)) {
         Box(
             Modifier
-                .fillMaxWidth(progreso.coerceIn(0f, 1f))
+                .fillMaxWidth(avance)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(50))
                 .background(color)
@@ -681,65 +735,6 @@ fun VistaMedidor(foto: ByteArray?, numero: String, modifier: Modifier = Modifier
                     )
                     Box(Modifier.size(14.dp).clip(CircleShape).background(EcoColores.Rojo))
                 }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- Gráfica de barras
-
-class BarraGrafica(val etiqueta: String, val valor: Double, val destacada: Boolean)
-
-// Gráfica de barras sencilla, sin librerías: cada barra es una caja con la altura proporcional
-@Composable
-fun GraficaBarras(
-    barras: List<BarraGrafica>,
-    modifier: Modifier = Modifier,
-    alto: Dp = 150.dp,
-    textoValor: (Double) -> String = { it.toString() }
-) {
-    val maximo = barras.maxOfOrNull { it.valor }?.takeIf { it > 0.0 } ?: 1.0
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(EcoColores.Fondo)
-            .padding(horizontal = 8.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        barras.forEach { barra ->
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                if (barra.destacada) {
-                    Text(
-                        textoValor(barra.valor),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EcoColores.Ambar,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-                val fraccion = (barra.valor / maximo).toFloat().coerceIn(0f, 1f)
-                Box(
-                    Modifier
-                        .padding(horizontal = 6.dp)
-                        .fillMaxWidth()
-                        .height((alto * fraccion).coerceAtLeast(8.dp))
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (barra.destacada) EcoColores.Amarillo else EcoColores.VerdeBrillante)
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    barra.etiqueta,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = EcoColores.TextoSuave,
-                    maxLines = 1
-                )
             }
         }
     }

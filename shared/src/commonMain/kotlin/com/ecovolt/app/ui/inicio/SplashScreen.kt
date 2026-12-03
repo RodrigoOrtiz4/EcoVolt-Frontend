@@ -2,6 +2,7 @@ package com.ecovolt.app.ui.inicio
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,13 +27,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ecovolt.app.ui.components.BarraProgreso
 import com.ecovolt.app.ui.components.EcoIconos
+import com.ecovolt.app.ui.components.HojaMeciendose
+import com.ecovolt.app.ui.components.SolGirando
+import com.ecovolt.app.ui.components.aparecer
 import com.ecovolt.app.ui.theme.EcoColores
+import com.ecovolt.app.ui.theme.LocalReducirAnimaciones
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // Logo de EcoVolt: cuadro amarillo redondeado con el rayo
 @Composable
@@ -42,7 +50,7 @@ fun LogoEcoVolt(tamano: Dp, modifier: Modifier = Modifier) {
         modifier = modifier.size(tamano).shadow(tamano * 0.08f, forma).clip(forma).background(EcoColores.Amarillo),
         contentAlignment = Alignment.Center
     ) {
-        Icon(EcoIconos.ZapDelgado, contentDescription = "EcoVolt", tint = EcoColores.Texto, modifier = Modifier.size(tamano * 0.55f))
+        Icon(EcoIconos.ZapDelgado, contentDescription = "EcoVolt", tint = EcoColores.SobreAmarillo, modifier = Modifier.size(tamano * 0.55f))
     }
 }
 
@@ -51,22 +59,28 @@ fun LogoEcoVolt(tamano: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun SplashScreen(alTerminar: () -> Unit) {
     val progreso = remember { Animatable(0f) }
+    val reducir = LocalReducirAnimaciones.current
+    // El logo "salta" al aparecer (crece con un pequeño rebote)
+    val escalaLogo = remember { Animatable(if (reducir) 1f else 0.6f) }
     LaunchedEffect(Unit) {
-        progreso.animateTo(1f, animationSpec = tween(durationMillis = 1400, easing = FastOutSlowInEasing))
+        if (reducir) {
+            // Sin animación: la barra aparece llena y se sigue enseguida
+            progreso.snapTo(1f)
+            delay(300)
+        } else {
+            launch { escalaLogo.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 260f)) }
+            progreso.animateTo(1f, animationSpec = tween(durationMillis = 1400, easing = FastOutSlowInEasing))
+        }
         alTerminar()
     }
 
-    Box(Modifier.fillMaxSize().background(EcoColores.Verde)) {
-        Icon(
-            EcoIconos.LeafDelgado,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.22f),
+    Box(Modifier.fillMaxSize().background(EcoColores.Marca)) {
+        HojaMeciendose(
+            color = Color.White.copy(alpha = 0.22f),
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 28.dp, top = 8.dp).size(76.dp)
         )
-        Icon(
-            EcoIconos.SunDelgado,
-            contentDescription = null,
-            tint = EcoColores.Amarillo,
+        SolGirando(
+            color = EcoColores.Amarillo,
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 24.dp, top = 4.dp).size(100.dp)
         )
 
@@ -74,16 +88,24 @@ fun SplashScreen(alTerminar: () -> Unit) {
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            LogoEcoVolt(tamano = 150.dp)
+            LogoEcoVolt(
+                tamano = 150.dp,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = escalaLogo.value
+                    scaleY = escalaLogo.value
+                    alpha = ((escalaLogo.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                }
+            )
             Spacer(Modifier.height(30.dp))
-            Text("EcoVolt ⚡", style = MaterialTheme.typography.displaySmall, color = Color.White)
+            Text("EcoVolt ⚡", style = MaterialTheme.typography.displaySmall, color = Color.White, modifier = Modifier.aparecer(2))
             Spacer(Modifier.height(16.dp))
             Text(
                 "Aprender a ahorrar energía\ntambién cambia el mundo.",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.aparecer(4)
             )
         }
 
@@ -96,7 +118,8 @@ fun SplashScreen(alTerminar: () -> Unit) {
                 modifier = Modifier.width(200.dp),
                 color = EcoColores.Amarillo,
                 pista = Color.White.copy(alpha = 0.28f),
-                alto = 10.dp
+                alto = 10.dp,
+                animar = false      // ya la mueve el Animatable de arriba
             )
             Spacer(Modifier.height(14.dp))
             Text("Cargando EcoVolt...", style = MaterialTheme.typography.titleSmall, color = Color.White)

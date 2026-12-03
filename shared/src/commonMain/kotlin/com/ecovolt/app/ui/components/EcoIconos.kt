@@ -13,11 +13,90 @@ import androidx.compose.ui.unit.dp
 // trazos SVG de 24x24 que se dibujan con línea de 2 px y puntas redondeadas.
 // Se usan con Icon(EcoIconos.Camera, contentDescription = null, tint = ...).
 object EcoIconos {
+    // ---- Lectura inmersiva (Lucide "volume-2", "play", "pause", "skip-back", "skip-forward")
+    val Volumen: ImageVector by lazy {
+        icono(
+        "Volumen",
+        "M11 5 L6 9 L2 9 L2 15 L6 15 L11 19 Z",
+        "M15.54 8.46 C17.49 10.41 17.49 13.59 15.54 15.54",
+        "M19.07 4.93 C22.98 8.83 22.98 15.17 19.07 19.07"
+        )
+    }
+
+    val Reproducir: ImageVector by lazy {
+        icono(
+        "Reproducir",
+        "M6 3 L20 12 L6 21 Z"
+        )
+    }
+
+    val Pausa: ImageVector by lazy {
+        icono(
+        "Pausa",
+        "M6 4 L10 4 L10 20 L6 20 Z",
+        "M14 4 L18 4 L18 20 L14 20 Z"
+        )
+    }
+
+    val Anterior: ImageVector by lazy {
+        icono(
+        "Anterior",
+        "M19 20 L9 12 L19 4 Z",
+        "M5 19 L5 5"
+        )
+    }
+
+    val Siguiente: ImageVector by lazy {
+        icono(
+        "Siguiente",
+        "M5 4 L15 12 L5 20 Z",
+        "M19 5 L19 19"
+        )
+    }
+
     val ArrowLeft: ImageVector by lazy {
         icono(
         "ArrowLeft",
         "M12 19 L5 12 L12 5",
         "M19 12 L5 12"
+        )
+    }
+
+    // Accesibilidad (Lucide "accessibility")
+    val Accesibilidad: ImageVector by lazy {
+        icono(
+        "Accesibilidad",
+        "M17 4 C17 4.552 16.552 5 16 5 C15.448 5 15 4.552 15 4 C15 3.448 15.448 3 16 3 C16.552 3 17 3.448 17 4 Z",
+        "M18 19 L19 12 L13 13",
+        "M5 8 L8 5 L13.5 8 L11.14 11.5",
+        "M4.231 14.497 C3.634 16.391 4.215 18.459 5.711 19.766 C7.207 21.072 9.334 21.370 11.131 20.523",
+        "M13.769 17.503 C14.366 15.609 13.785 13.541 12.289 12.234 C10.793 10.928 8.666 10.630 6.869 11.477"
+        )
+    }
+
+    // Tamaño de letra (Lucide "type")
+    val Letra: ImageVector by lazy {
+        icono(
+        "Letra",
+        "M4 7 L4 4 L20 4 L20 7",
+        "M9 20 L15 20",
+        "M12 4 L12 20"
+        )
+    }
+
+    // Modo oscuro (Lucide "moon")
+    val Moon: ImageVector by lazy {
+        icono(
+        "Moon",
+        "M12.000 3.000 C9.515 5.485 9.515 9.515 12.000 12.000 C14.485 14.485 18.515 14.485 21.000 12.000 C21.000 15.640 18.807 18.922 15.444 20.315 C12.081 21.708 8.210 20.938 5.636 18.364 C3.062 15.790 2.292 11.919 3.685 8.556 C5.078 5.193 8.360 3.000 12.000 3.000 Z"
+        )
+    }
+
+    val Smartphone: ImageVector by lazy {
+        icono(
+        "Smartphone",
+        "M7 2 L17 2 C18.105 2 19 2.895 19 4 L19 20 C19 21.105 18.105 22 17 22 L7 22 C5.895 22 5 21.105 5 20 L5 4 C5 2.895 5.895 2 7 2 Z",
+        "M12 18 L12.01 18"
         )
     }
 
@@ -462,6 +541,27 @@ object EcoIconos {
         icono(
         "Circle",
         "M22 12 C22 13.755 21.538 15.48 20.66 17 C19.783 18.52 18.52 19.783 17 20.66 C15.48 21.538 13.755 22 12 22 C10.245 22 8.52 21.538 7 20.66 C5.48 19.783 4.217 18.52 3.34 17 C2.462 15.48 2 13.755 2 12 C2 10.245 2.462 8.52 3.34 7 C4.217 5.48 5.48 4.217 7 3.34 C8.52 2.462 10.245 2 12 2 C13.755 2 15.48 2.462 17 3.34 C18.52 4.217 19.783 5.48 20.66 7 C21.538 8.52 22 10.245 22 12 Z"
+        )
+    }
+
+    // Libro abierto (Cursos). Trazo simplificado con el estilo de Lucide.
+    val BookOpen: ImageVector by lazy {
+        icono(
+        "BookOpen",
+        "M12 7 L12 21",
+        "M12 7 C11 5.7 9.6 5 8 5 L3 5 L3 18 L8 18 C9.6 18 11 18.7 12 21",
+        "M12 7 C13 5.7 14.4 5 16 5 L21 5 L21 18 L16 18 C14.4 18 13 18.7 12 21"
+        )
+    }
+
+    val ListChecks: ImageVector by lazy {
+        icono(
+        "ListChecks",
+        "M13 5 L21 5",
+        "M13 12 L21 12",
+        "M13 19 L21 19",
+        "M3 17 L5 19 L9 15",
+        "M3 7 L5 9 L9 5"
         )
     }
 

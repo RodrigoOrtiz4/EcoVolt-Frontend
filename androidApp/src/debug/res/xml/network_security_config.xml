@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en la versión de desarrollo: permite HTTP sin cifrar para hablar con el backend Ktor
+     en la computadora (10.0.2.2 desde el emulador o la IP de la PC desde un celular).
+     Se permite en general porque la IP de la PC cambia según la red. La versión final usa
+     src/main/res/xml/network_security_config.xml, que solo acepta HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

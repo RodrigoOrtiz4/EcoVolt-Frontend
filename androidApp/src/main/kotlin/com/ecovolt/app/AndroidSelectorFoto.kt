@@ -128,12 +128,32 @@ class AndroidSelectorFoto(private val actividad: ComponentActivity) : SelectorFo
         }
         val lista = Bitmap.createBitmap(cargada, 0, 0, cargada.width, cargada.height, matriz, true)
 
-        // 4) Comprimir en JPG
-        val salida = ByteArrayOutputStream()
-        lista.compress(Bitmap.CompressFormat.JPEG, CALIDAD_JPG, salida)
+        // 4) Comprimir en JPG de 200 KB o menos (límite de la API, RF-014): se baja la calidad y,
+        //    si no alcanza, el tamaño
+        val bytes = comprimir(lista)
         if (lista !== cargada) lista.recycle() // createBitmap puede devolver la misma si no hubo cambios
         cargada.recycle()
-        return ResultadoFoto.Obtenida(Foto(salida.toByteArray()))
+        return if (bytes != null) ResultadoFoto.Obtenida(Foto(bytes))
+        else ResultadoFoto.Error("La foto es demasiado pesada. Toma otra con menos detalle.")
+    }
+
+    private fun comprimir(imagen: Bitmap): ByteArray? {
+        var actual = imagen
+        repeat(4) {
+            for (calidad in intArrayOf(CALIDAD_JPG, 65, 55, 45)) {
+                val salida = ByteArrayOutputStream()
+                actual.compress(Bitmap.CompressFormat.JPEG, calidad, salida)
+                if (salida.size() <= MAX_BYTES) {
+                    if (actual !== imagen) actual.recycle()
+                    return salida.toByteArray()
+                }
+            }
+            val menor = Bitmap.createScaledBitmap(actual, (actual.width * 0.75f).toInt(), (actual.height * 0.75f).toInt(), true)
+            if (actual !== imagen) actual.recycle()
+            actual = menor
+        }
+        if (actual !== imagen) actual.recycle()
+        return null
     }
 
     private fun leerGrados(entrada: InputStream): Int =
@@ -153,5 +173,6 @@ class AndroidSelectorFoto(private val actividad: ComponentActivity) : SelectorFo
     private companion object {
         const val LADO_MAXIMO = 1280   // píxeles del lado más largo
         const val CALIDAD_JPG = 75     // 0-100: buen equilibrio entre nitidez y peso
+        const val MAX_BYTES = 195 * 1024
     }
 }

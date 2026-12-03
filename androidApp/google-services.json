@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "17537474933",
+    "project_id": "ecovolt-38776",
+    "storage_bucket": "ecovolt-38776.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:17537474933:android:4b2fa86b5b7b7cf483b33c",
+        "android_client_info": {
+          "package_name": "com.ecovolt.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9Yn6oyePUMQgH2KKX7LmnOP987kbxGQQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

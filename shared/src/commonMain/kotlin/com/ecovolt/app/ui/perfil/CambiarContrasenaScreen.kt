@@ -38,7 +38,7 @@ import com.ecovolt.app.ui.inicio.LogoEcoVolt
 import com.ecovolt.app.ui.theme.EcoColores
 
 @Composable
-private fun Requisito(texto: String, cumplido: Boolean) {
+internal fun Requisito(texto: String, cumplido: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (cumplido) EcoIconos.Check else EcoIconos.Circle,
@@ -60,7 +60,7 @@ private fun Requisito(texto: String, cumplido: Boolean) {
 fun CambiarContrasenaScreen(
     viewModel: CambiarContrasenaViewModel,
     alVolver: () -> Unit,
-    alCambiada: () -> Unit,
+    alCambiada: (String) -> Unit,
     alSesionVencida: () -> Unit
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -78,10 +78,14 @@ fun CambiarContrasenaScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Column {
-            Text("Crea una contraseña segura", style = MaterialTheme.typography.headlineLarge, color = EcoColores.Texto)
+            Text(
+                "Crea una contraseña segura",
+                style = MaterialTheme.typography.headlineLarge,
+                color = EcoColores.Texto
+            )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Debe tener al menos 8 caracteres, una mayúscula y un número.",
+                "Debe tener de 8 a 72 caracteres, una mayúscula, un número y un carácter especial.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = EcoColores.TextoSuave
             )
@@ -92,6 +96,7 @@ fun CambiarContrasenaScreen(
             valor = estado.actual,
             alCambiar = viewModel::alCambiarActual,
             etiqueta = "Contraseña actual",
+            icono = EcoIconos.Lock,
             error = estado.errorActual,
             esContrasena = true,
             mostrarContrasena = estado.mostrarActual,
@@ -103,6 +108,7 @@ fun CambiarContrasenaScreen(
             valor = estado.nueva,
             alCambiar = viewModel::alCambiarNueva,
             etiqueta = "Nueva contraseña",
+            icono = EcoIconos.Lock,
             error = estado.errorNueva,
             esContrasena = true,
             mostrarContrasena = estado.mostrarNueva,
@@ -114,6 +120,7 @@ fun CambiarContrasenaScreen(
             valor = estado.confirmacion,
             alCambiar = viewModel::alCambiarConfirmacion,
             etiqueta = "Confirmar contraseña",
+            icono = EcoIconos.Lock,
             error = estado.errorConfirmacion,
             esContrasena = true,
             mostrarContrasena = estado.mostrarConfirmacion,
@@ -124,7 +131,7 @@ fun CambiarContrasenaScreen(
             habilitado = !estado.guardando
         )
 
-        val todoBien = estado.tieneLongitud && estado.tieneMayusculaYNumero
+        val todoBien = estado.tieneLongitud && estado.tieneMayusculaYNumero && estado.tieneEspecial
         Tarjeta(
             fondo = if (todoBien) EcoColores.VerdeClaro else EcoColores.Superficie,
             borde = if (todoBien) EcoColores.VerdeBorde else EcoColores.Borde,
@@ -133,6 +140,8 @@ fun CambiarContrasenaScreen(
             Requisito("8 caracteres o más", estado.tieneLongitud)
             Spacer(Modifier.height(10.dp))
             Requisito("Incluye una mayúscula y un número", estado.tieneMayusculaYNumero)
+            Spacer(Modifier.height(10.dp))
+            Requisito("Incluye un carácter especial (! @ # \$ % ...)", estado.tieneEspecial)
         }
 
         BotonPrincipal(
@@ -166,7 +175,7 @@ fun ContrasenaActualizadaScreen(alIrALogin: () -> Unit) {
         CabeceraResultado(
             icono = EcoIconos.BadgeCheck,
             titulo = "¡Contraseña actualizada!",
-            texto = "Ya puedes ingresar con tu nueva contraseña. Tu sesión en otros dispositivos se cerró por seguridad."
+            texto = "Ya puedes ingresar con tu nueva contraseña."
         )
         Spacer(Modifier.weight(1f))
         BotonPrincipal("Ir a iniciar sesión", alPulsar = alIrALogin, icono = EcoIconos.LogIn)

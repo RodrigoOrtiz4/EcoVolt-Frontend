@@ -1,62 +1,68 @@
 package com.ecovolt.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.ecovolt.app.data.local.ConsejoStorage
-import com.ecovolt.app.data.local.LecturaStorage
 import com.ecovolt.app.data.local.SesionStorage
-import com.ecovolt.app.data.remote.AuthApi
-import com.ecovolt.app.data.remote.EcoVoltApi
-import com.ecovolt.app.data.remote.createHttpClient
-import com.ecovolt.app.data.repository.AuthRepository
-import com.ecovolt.app.data.repository.ConsejoRepository
-import com.ecovolt.app.data.repository.LecturaRepository
-import com.ecovolt.app.data.repository.ReporteRepository
+import com.ecovolt.app.data.repository.AccesibilidadRepository
+import com.ecovolt.app.data.repository.PushRepository
+import com.ecovolt.app.data.repository.Sincronizador
+import com.ecovolt.app.di.AvisoSesion
 import com.ecovolt.app.navigation.AppNavHost
 import com.ecovolt.app.navigation.Dependencias
-import com.ecovolt.app.service.Compartidor
-import com.ecovolt.app.service.ConsumoService
 import com.ecovolt.app.service.LectorMedidor
+import com.ecovolt.app.service.NotificacionesPush
+import com.ecovolt.app.service.InicioGoogle
+import com.ecovolt.app.service.LectorVoz
 import com.ecovolt.app.service.SelectorFoto
 import com.ecovolt.app.ui.theme.EcoVoltTheme
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.ecovolt.app.ui.theme.esOscuro
+import org.koin.compose.getKoin
 
-// Raíz de la UI compartida. Los almacenamientos, la cámara del medidor, el selector de fotos y
-// el compartidor llegan desde fuera porque su implementación es específica de cada plataforma.
+// Raíz de la UI compartida. Repositorios y almacenamientos llegan de Koin (di/Modulos.kt).
+// La cámara del medidor, el selector de fotos y las notificaciones llegan desde
+// la actividad porque dependen de ella (registran el resultado de la cámara).
 @Composable
 fun App(
-    storage: LecturaStorage,
-    sesionStorage: SesionStorage,
     lector: LectorMedidor,
     selectorFoto: SelectorFoto,
-    consejoStorage: ConsejoStorage,
-    compartidor: Compartidor
+    notificaciones: NotificacionesPush,
+    google: InicioGoogle? = null,
+    voz: LectorVoz? = null,                       // lectura en voz alta (lectura inmersiva)
+    alCambiarTemaOscuro: (Boolean) -> Unit = {}   // la actividad ajusta los íconos de la barra de estado
 ) {
-    EcoVoltTheme {
-        // Se enciende cuando el servidor rechaza el token; la navegación regresa al login
-        val sesionVencida = remember { MutableStateFlow(false) }
+    val koin = getKoin()
+    val accesibilidad = remember { koin.get<AccesibilidadRepository>() }
+    val preferencias by accesibilidad.preferencias.collectAsState()
+    val oscuro = esOscuro(preferencias)
+    LaunchedEffect(oscuro) { alCambiarTemaOscuro(oscuro) }
+    EcoVoltTheme(preferencias) {
         val dependencias = remember {
-            val client = createHttpClient()
-            // Una sola API para lecturas, reportes y consejos. Pide el token de la sesión en cada consulta.
-            val api = EcoVoltApi(
-                client = client,
-                tokenProvider = { sesionStorage.obtenerToken() },
-                alSesionVencida = { if (sesionStorage.obtenerToken() != null) sesionVencida.value = true }
-            )
+            val sesion = koin.get<SesionStorage>()
             Dependencias(
-                lecturas = LecturaRepository(api = api, storage = storage, consumoService = ConsumoService()),
-                auth = AuthRepository(AuthApi(client), sesionStorage),
-                reportes = ReporteRepository(api),
-                consejos = ConsejoRepository(api, consejoStorage),
+                lecturas = koin.get(),
+                auth = koin.get(),
+                reportes = koin.get(),
+                aprendizaje = koin.get(),
+                avisos = koin.get(),
+                solicitudes = koin.get(),
+                push = PushRepository(koin.get(), notificaciones),
                 lector = lector,
                 selectorFoto = selectorFoto,
-                compartidor = compartidor
+                google = google,
+                sincronizador = koin.get<Sincronizador>().also { it.iniciar() },
+                accesibilidad = accesibilidad,
+                voz = voz,
+                lecturaInmersiva = koin.get()
             )
         }
+        val avisoSesion = remember { koin.get<AvisoSesion>() }
         AppNavHost(
             d = dependencias,
-            sesionVencida = sesionVencida,
-            alAtenderSesionVencida = { sesionVencida.value = false }
+            sesionVencida = avisoSesion.vencida,
+            alAtenderSesionVencida = avisoSesion::atendido
         )
     }
 }

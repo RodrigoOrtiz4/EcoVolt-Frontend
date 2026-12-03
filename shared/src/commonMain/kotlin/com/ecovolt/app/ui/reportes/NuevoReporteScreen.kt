@@ -46,6 +46,7 @@ import com.ecovolt.app.service.aImagen
 import com.ecovolt.app.ui.components.Aviso
 import com.ecovolt.app.ui.components.BotonPrincipal
 import com.ecovolt.app.ui.components.BotonSecundario
+import com.ecovolt.app.ui.components.CampoSeleccion
 import com.ecovolt.app.ui.components.CampoTexto
 import com.ecovolt.app.ui.components.ChipOpcion
 import com.ecovolt.app.ui.components.ColoresChip
@@ -55,10 +56,7 @@ import com.ecovolt.app.ui.components.FilaInfo
 import com.ecovolt.app.ui.components.TipoAviso
 import com.ecovolt.app.ui.theme.EcoColores
 
-// Botones rápidos para no teclear el área completa
-private val AREAS_FRECUENTES = listOf("Salón", "Baños", "Aula de medios", "Laboratorio", "Dirección", "Cafetería", "Patio")
-
-// Formulario "Reportar situación" (RFN-19): tipo, área, descripción y foto
+// Formulario "Reportar situación" (RF-021): tipo, área de la lista de la API, descripción y foto obligatoria
 @Composable
 fun NuevoReporteScreen(viewModel: NuevoReporteViewModel, alVolver: () -> Unit, alEnviar: (Reporte) -> Unit) {
     val estado by viewModel.estado.collectAsState()
@@ -102,41 +100,31 @@ fun NuevoReporteScreen(viewModel: NuevoReporteViewModel, alVolver: () -> Unit, a
                 Text(estado.tipo.ayuda, style = MaterialTheme.typography.bodyMedium, color = EcoColores.TextoSuave)
             }
 
-            Column {
-                CampoTexto(
-                    valor = estado.area,
-                    alCambiar = viewModel::alCambiarArea,
-                    etiqueta = "Área de la escuela",
-                    placeholder = "Ej. Salón 3B",
-                    icono = EcoIconos.MapPin,
-                    error = estado.errorArea,
-                    capitalizacion = KeyboardCapitalization.Sentences,
-                    habilitado = !estado.ocupado
+            CampoSeleccion(
+                valor = estado.area?.nombre,
+                opciones = estado.areas.map { it.nombre },
+                alElegir = viewModel::elegirArea,
+                etiqueta = "Área de la escuela",
+                placeholder = if (estado.cargandoAreas && estado.areas.isEmpty()) "Cargando áreas..." else "Elige el área",
+                icono = EcoIconos.MapPin,
+                error = estado.errorArea,
+                habilitado = !estado.ocupado && estado.areas.isNotEmpty()
+            )
+            if (!estado.cargandoAreas && estado.areas.isEmpty()) {
+                BotonSecundario(
+                    texto = "Volver a cargar las áreas",
+                    icono = EcoIconos.RefreshCw,
+                    alPulsar = viewModel::cargarAreas
                 )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AREAS_FRECUENTES.forEach { area ->
-                        ChipOpcion(
-                            texto = area,
-                            seleccionado = estado.area.trim() == area,
-                            alPulsar = { viewModel.usarArea(area) },
-                            colores = ColoresChip.Gris,
-                            habilitado = !estado.ocupado
-                        )
-                    }
-                }
             }
 
             CampoTexto(
                 valor = estado.descripcion,
                 alCambiar = viewModel::alCambiarDescripcion,
                 etiqueta = "Descripción",
-                placeholder = "¿Qué viste? Ej. El minisplit sigue encendido aunque el aula está vacía.",
+                placeholder = "¿Qué viste? Ej. El ventilador sigue encendido aunque el aula está vacía.",
                 error = estado.errorDescripcion,
-                ayuda = "${estado.descripcion.trim().length}/500 caracteres",
+                ayuda = "${estado.descripcion.trim().length}/500 caracteres (mínimo 10)",
                 capitalizacion = KeyboardCapitalization.Sentences,
                 accionIme = ImeAction.Default,
                 lineas = 3,

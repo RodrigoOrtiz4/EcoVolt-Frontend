@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mientras la app arranca, Android pinta este fondo (claro u oscuro según el teléfono) -->
+    <style name="Tema.EcoVolt" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_inicio</item>
+    </style>
+</resources>

@@ -5,7 +5,8 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.kotlinSerialization)   // ← nuevo
+    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -38,6 +39,8 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             // BackHandler: el botón "atrás" de Android regresa a la pantalla anterior de la app
             implementation(libs.androidx.activity.compose)
+            // Base local (cola sin conexión): SQLite de Android
+            implementation(libs.sqldelight.android.driver)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -48,10 +51,15 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
-            implementation(libs.ktor.client.core)                      // ← nuevo
-            implementation(libs.ktor.client.content.negotiation)       // ← nuevo
-            implementation(libs.ktor.serialization.kotlinx.json)       // ← nuevo
-            implementation(libs.kotlinx.serialization.json)            // ← nuevo
+            implementation(libs.ktor.client.core)                    
+            implementation(libs.ktor.client.content.negotiation)     
+            implementation(libs.ktor.serialization.kotlinx.json)     
+            implementation(libs.kotlinx.serialization.json)
+            // Inyección de dependencias: repositorios y clientes de red (ver di/Modulos.kt)
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            // Cola sin conexión (lecturas y reportes pendientes de envío), ver sqldelight/
+            implementation(libs.sqldelight.coroutines)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -61,6 +69,16 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+// Base local del teléfono (M5): lecturas y reportes pendientes de envío.
+// Las tablas están en src/commonMain/sqldelight/com/ecovolt/app/db/*.sq
+sqldelight {
+    databases {
+        create("EcoVoltDb") {
+            packageName.set("com.ecovolt.app.db")
+        }
+    }
 }
 
 // Recursos compartidos (la fuente Nunito en composeResources/font).

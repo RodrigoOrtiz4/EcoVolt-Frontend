@@ -2,15 +2,19 @@ package com.ecovolt.app.model
 
 import kotlinx.serialization.Serializable
 
-// Roles de EcoVolt. Cada rol trae el texto que se muestra en pantalla.
+// Roles de EcoVolt, con los mismos nombres que la columna usuarios.rol de la base central.
+// Cada rol trae el texto que se muestra en pantalla. El rol real siempre lo decide el servidor.
 @Serializable
 enum class Rol(val etiqueta: String, val descripcion: String) {
-    DIRECTOR("Director", "Consulta el consumo de la escuela y atiende los reportes."),
-    DOCENTE("Docente", "Reporta desperdicios y comparte consejos de ahorro con tu grupo."),
-    ALUMNO("Alumno", "Reporta desperdicios y aprende a ahorrar energía en la escuela y en casa."),
-    RESPONSABLE("Responsable de lecturas", "Captura la lectura del medidor el viernes y el lunes.");
+    ADMINISTRATIVO("Administrativo", "Registra lecturas del medidor y da seguimiento a los reportes."),
+    OPERATIVO("Operativo", "Atiende los reportes de desperdicio y fallas de la escuela."),
+    DOCENTE("Docente", "Consulta las posiciones de tus grupos y reporta desperdicios."),
+    RESPONSABLE_LECTURA("Responsable de lectura", "Toma las lecturas de inicio y cierre del medidor."),
+    ALUMNO("Alumno", "Aprende a ahorrar energía, cumple retos y reporta desperdicios.");
 
-    // Director y responsable capturan lecturas y atienden reportes
-    val capturaLecturas: Boolean get() = this == DIRECTOR || this == RESPONSABLE
-    val atiendeReportes: Boolean get() = this == DIRECTOR || this == RESPONSABLE
+    // Lecturas semanales del medidor (POST /lecturas-medidor)
+    val capturaLecturas: Boolean get() = this == RESPONSABLE_LECTURA || this == ADMINISTRATIVO
+
+    // Ven todos los reportes y cambian su estatus (PUT /reportes/{id}/estatus)
+    val atiendeReportes: Boolean get() = this == ADMINISTRATIVO || this == OPERATIVO
 }

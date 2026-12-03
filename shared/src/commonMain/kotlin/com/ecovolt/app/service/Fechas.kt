@@ -5,11 +5,7 @@ package com.ecovolt.app.service
 // así sumar días o saber qué día de la semana es se vuelve una simple cuenta.
 object Fechas {
 
-    private val DIAS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
     private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-
-    const val LUNES = 1
-    const val VIERNES = 5
 
     // "2026-09-25" → número de día, o null si el texto no es una fecha
     fun aDia(fecha: String): Long? {
@@ -35,24 +31,11 @@ object Fechas {
 
     fun sumarDias(fecha: String, dias: Int): String? = aDia(fecha)?.let { deDia(it + dias) }
 
-    // "Viernes 25 sep"
-    fun corta(fecha: String): String {
-        val numero = aDia(fecha) ?: return fecha
-        val (_, mes, dia) = civilDesdeDias(numero)
-        return "${DIAS[diaSemana(numero) - 1]} $dia ${MESES[mes - 1]}"
-    }
-
     // "25 sep"
     fun diaMes(fecha: String): String {
         val numero = aDia(fecha) ?: return fecha
         val (_, mes, dia) = civilDesdeDias(numero)
         return "$dia ${MESES[mes - 1]}"
-    }
-
-    // "25"
-    fun soloDia(fecha: String): String {
-        val numero = aDia(fecha) ?: return fecha
-        return civilDesdeDias(numero).third.toString()
     }
 
     // Algoritmo de Howard Hinnant (days_from_civil), válido para cualquier fecha del calendario gregoriano

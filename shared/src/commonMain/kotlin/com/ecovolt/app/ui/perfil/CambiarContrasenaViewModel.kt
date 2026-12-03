@@ -3,7 +3,8 @@ package com.ecovolt.app.ui.perfil
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ecovolt.app.data.repository.AuthRepository
-import com.ecovolt.app.data.repository.ResultadoCambioContrasena
+import com.ecovolt.app.data.repository.ResultadoGuardado
+import com.ecovolt.app.service.Validador
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,9 +24,10 @@ data class CambiarContrasenaUiState(
     val mensaje: String? = null,
     val guardando: Boolean = false
 ) {
-    // Requisitos que se van palomeando mientras se escribe (mismas reglas que el backend)
-    val tieneLongitud: Boolean get() = nueva.length >= 8
-    val tieneMayusculaYNumero: Boolean get() = nueva.any { it.isUpperCase() } && nueva.any { it.isDigit() }
+    // Requisitos que se van palomeando mientras se escribe (mismas reglas que la API)
+    val tieneLongitud: Boolean get() = Validador.tieneLargoSeguro(nueva)
+    val tieneMayusculaYNumero: Boolean get() = Validador.tieneMayuscula(nueva) && Validador.tieneNumero(nueva)
+    val tieneEspecial: Boolean get() = Validador.tieneEspecial(nueva)
 }
 
 class CambiarContrasenaViewModel(private val auth: AuthRepository) : ViewModel() {
@@ -34,17 +36,17 @@ class CambiarContrasenaViewModel(private val auth: AuthRepository) : ViewModel()
     val estado: StateFlow<CambiarContrasenaUiState> = _estado.asStateFlow()
 
     fun alCambiarActual(valor: String) {
-        if (valor.length > 32) return
+        if (valor.length > 72) return
         _estado.update { it.copy(actual = valor, errorActual = null, mensaje = null) }
     }
 
     fun alCambiarNueva(valor: String) {
-        if (valor.length > 32) return
+        if (valor.length > 72) return
         _estado.update { it.copy(nueva = valor, errorNueva = null, errorConfirmacion = null, mensaje = null) }
     }
 
     fun alCambiarConfirmacion(valor: String) {
-        if (valor.length > 32) return
+        if (valor.length > 72) return
         _estado.update { it.copy(confirmacion = valor, errorConfirmacion = null, mensaje = null) }
     }
 
@@ -56,24 +58,18 @@ class CambiarContrasenaViewModel(private val auth: AuthRepository) : ViewModel()
         if (!_estado.value.guardando) _estado.value = CambiarContrasenaUiState()
     }
 
-    // alExito: el servidor cerró la sesión en todos los dispositivos; hay que volver a entrar.
+    // alExito: la API cerró las sesiones de los demás dispositivos; la de este teléfono sigue.
     // alSesionVencida: el token ya no servía (por ejemplo, se cambió desde otro teléfono).
-    fun guardar(alExito: () -> Unit, alSesionVencida: () -> Unit) {
+    fun guardar(alExito: (String) -> Unit, alSesionVencida: () -> Unit) {
         val actual = _estado.value
         if (actual.guardando) return
 
-        val errorActual = if (actual.actual.isEmpty()) "Escribe tu contraseña actual" else null
-        val errorNueva = when {
-            actual.nueva.isEmpty() -> "Escribe la nueva contraseña"
-            actual.nueva.any { it.isWhitespace() } -> "No puede llevar espacios"
-            !actual.tieneLongitud -> "Debe tener al menos 8 caracteres"
-            !actual.tieneMayusculaYNumero -> "Incluye una mayúscula y un número"
-            actual.nueva == actual.actual -> "Debe ser distinta de la contraseña actual"
-            else -> null
-        }
+        val errorActual = if (actual.actual.isEmpty()) "Ingresa tu contraseña actual." else null
+        val errorNueva = Validador.validarContrasenaSegura(actual.nueva)
+            ?: if (actual.nueva == actual.actual) "La nueva contraseña debe ser distinta de la actual." else null
         val errorConfirmacion = when {
-            actual.confirmacion.isEmpty() -> "Repite la nueva contraseña"
-            actual.confirmacion != actual.nueva -> "Las contraseñas no coinciden"
+            actual.confirmacion.isEmpty() -> "Repite la nueva contraseña."
+            actual.confirmacion != actual.nueva -> "Las contraseñas no coinciden."
             else -> null
         }
         if (errorActual != null || errorNueva != null || errorConfirmacion != null) {
@@ -83,25 +79,26 @@ class CambiarContrasenaViewModel(private val auth: AuthRepository) : ViewModel()
 
         viewModelScope.launch {
             _estado.update { it.copy(guardando = true, mensaje = null) }
-            when (val resultado = auth.cambiarContrasena(actual.actual, actual.nueva)) {
-                ResultadoCambioContrasena.Exito -> {
+            when (val resultado = auth.cambiarContrasena(actual.actual, actual.nueva, actual.confirmacion)) {
+                is ResultadoGuardado.Exito -> {
                     _estado.value = CambiarContrasenaUiState()
-                    alExito()
+                    alExito(resultado.mensaje)
                 }
-                ResultadoCambioContrasena.SesionVencida -> {
+                ResultadoGuardado.SesionVencida -> {
                     _estado.value = CambiarContrasenaUiState()
                     alSesionVencida()
                 }
-                is ResultadoCambioContrasena.Rechazado -> _estado.update {
+                is ResultadoGuardado.Rechazado -> _estado.update {
                     it.copy(
                         guardando = false,
-                        actual = if (resultado.errores.containsKey("actual")) "" else it.actual,
-                        errorActual = resultado.errores["actual"],
-                        errorNueva = resultado.errores["nueva"],
-                        mensaje = if (resultado.errores.isEmpty()) resultado.mensaje else null
+                        actual = if (resultado.campos.containsKey("contrasenaActual")) "" else it.actual,
+                        errorActual = resultado.campos["contrasenaActual"],
+                        errorNueva = resultado.campos["contrasenaNueva"],
+                        errorConfirmacion = resultado.campos["confirmacion"],
+                        mensaje = if (resultado.campos.isEmpty()) resultado.mensaje else null
                     )
                 }
-                is ResultadoCambioContrasena.Error -> _estado.update {
+                is ResultadoGuardado.Error -> _estado.update {
                     it.copy(guardando = false, mensaje = resultado.mensaje)
                 }
             }

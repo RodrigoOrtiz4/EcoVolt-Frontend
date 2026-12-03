@@ -2,6 +2,7 @@ package com.ecovolt.app.ui.historial
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,54 +24,39 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ecovolt.app.model.MomentoLectura
-import com.ecovolt.app.model.OrigenLectura
-import com.ecovolt.app.service.Fechas
+import com.ecovolt.app.model.Lectura
+import com.ecovolt.app.model.MetodoLectura
+import com.ecovolt.app.model.TipoLectura
 import com.ecovolt.app.service.formatoKwh
-import com.ecovolt.app.service.formatoNumero
+import com.ecovolt.app.ui.components.aparecer
 import com.ecovolt.app.ui.components.Aviso
-import com.ecovolt.app.ui.components.BarraGrafica
 import com.ecovolt.app.ui.components.BotonCircular
+import com.ecovolt.app.ui.components.BotonSecundario
 import com.ecovolt.app.ui.components.ChipOpcion
 import com.ecovolt.app.ui.components.ColoresChip
 import com.ecovolt.app.ui.components.EcoIconos
 import com.ecovolt.app.ui.components.EncabezadoPantalla
+import com.ecovolt.app.ui.components.Etiqueta
 import com.ecovolt.app.ui.components.FilaInfo
-import com.ecovolt.app.ui.components.GraficaBarras
 import com.ecovolt.app.ui.components.Separador
 import com.ecovolt.app.ui.components.Tarjeta
 import com.ecovolt.app.ui.components.TipoAviso
 import com.ecovolt.app.ui.components.TituloSeccion
+import com.ecovolt.app.ui.components.VistaMedidor
+import com.ecovolt.app.ui.lectura.coloresTipo
+import com.ecovolt.app.ui.lectura.fechaHoraCorta
 import com.ecovolt.app.ui.theme.EcoColores
-
-// Barras de la gráfica: el consumo de cada periodo (la más reciente, en amarillo).
-// Máximo 8 para que se lean bien en el teléfono.
-fun barrasDeConsumo(registros: List<RegistroLectura>): List<BarraGrafica> {
-    val conConsumo = registros.filter { (it.consumo ?: -1.0) >= 0.0 }.take(8).reversed()
-    return conConsumo.mapIndexed { i, registro ->
-        val fecha = registro.lectura.fecha
-        BarraGrafica(
-            etiqueta = if (i == 0) Fechas.diaMes(fecha) else Fechas.soloDia(fecha),
-            valor = registro.consumo ?: 0.0,
-            destacada = i == conConsumo.lastIndex
-        )
-    }
-}
 
 @Composable
 fun HistorialScreen(viewModel: HistorialViewModel, subtitulo: String) {
     val estado by viewModel.estado.collectAsState()
     LaunchedEffect(Unit) { viewModel.cargar() }
-    val visibles = estado.visibles
-    val barras = barrasDeConsumo(visibles)
 
     Column(Modifier.fillMaxSize().background(EcoColores.Fondo)) {
         EncabezadoPantalla(
             titulo = "Historial de lecturas",
-            subtitulo = subtitulo,
-            accion = { BotonCircular(EcoIconos.Download, "Exportar", viewModel::exportar) }
+            subtitulo = subtitulo
         )
         Column(
             modifier = Modifier
@@ -79,19 +66,8 @@ fun HistorialScreen(viewModel: HistorialViewModel, subtitulo: String) {
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ChipOpcion("30 días", estado.solo30Dias, viewModel::alternar30Dias, colores = ColoresChip.Gris)
-                ChipOpcion(
-                    "Apertura",
-                    estado.momento == MomentoLectura.LUNES_INICIO,
-                    { viewModel.filtrarMomento(MomentoLectura.LUNES_INICIO) },
-                    colores = ColoresChip.Azul
-                )
-                ChipOpcion(
-                    "Cierre",
-                    estado.momento == MomentoLectura.VIERNES_CIERRE,
-                    { viewModel.filtrarMomento(MomentoLectura.VIERNES_CIERRE) },
-                    colores = ColoresChip.Ambar
-                )
+                ChipOpcion("Inicio", estado.tipo == TipoLectura.INICIO, { viewModel.filtrarTipo(TipoLectura.INICIO) }, colores = ColoresChip.Verde)
+                ChipOpcion("Cierre", estado.tipo == TipoLectura.CIERRE, { viewModel.filtrarTipo(TipoLectura.CIERRE) }, colores = ColoresChip.Morado)
                 if (estado.cargando) {
                     Spacer(Modifier.weight(1f))
                     CircularProgressIndicator(color = EcoColores.Verde, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
@@ -100,76 +76,82 @@ fun HistorialScreen(viewModel: HistorialViewModel, subtitulo: String) {
 
             estado.mensaje?.let { Aviso(TipoAviso.ADVERTENCIA, null, it) }
 
-            Tarjeta(relleno = 16.dp) {
-                Text("Consumo por periodo (kWh)", style = MaterialTheme.typography.titleSmall, color = EcoColores.TextoSuave)
-                Spacer(Modifier.height(12.dp))
-                if (barras.isEmpty()) {
-                    Text(
-                        "Con dos lecturas o más aquí verás cuánto se consumió entre una y otra.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = EcoColores.TextoSuave,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
-                    )
-                } else {
-                    GraficaBarras(barras = barras, textoValor = { formatoNumero(it) })
-                }
-            }
+            TituloSeccion(if (estado.total > 0) "Lecturas (${estado.total})" else "Lecturas", modifier = Modifier.aparecer(1))
 
-            TituloSeccion(
-                "Registros recientes",
-                accion = {
-                    TextButton(onClick = viewModel::exportar) {
-                        Text("Exportar", style = MaterialTheme.typography.titleMedium, color = EcoColores.Verde)
-                    }
-                }
-            )
-
-            if (visibles.isEmpty()) {
-                Aviso(
-                    TipoAviso.INFO,
-                    "Sin lecturas",
-                    if (estado.solo30Dias) "No hay lecturas en los últimos 30 días. Quita el filtro para ver todas." else "Aún no hay lecturas registradas."
-                )
-            } else {
-                Tarjeta(relleno = 14.dp) {
-                    visibles.forEachIndexed { indice, (lectura, consumo) ->
+            if (estado.lecturas.isEmpty() && !estado.cargando) {
+                Aviso(TipoAviso.INFO, "Sin lecturas", "Aún no hay lecturas registradas con este filtro.")
+            } else if (estado.lecturas.isNotEmpty()) {
+                Tarjeta(modifier = Modifier.aparecer(2), relleno = 14.dp) {
+                    estado.lecturas.forEachIndexed { indice, lectura ->
                         if (indice > 0) Separador(Modifier.padding(vertical = 2.dp))
-                        val apertura = lectura.momento == MomentoLectura.LUNES_INICIO
-                        val manual = lectura.origen == OrigenLectura.MANUAL
-                        val detalle = buildList {
-                            add(lectura.momento.etiqueta)
-                            lectura.origen?.let { add(it.etiqueta) }
-                            consumo?.let { add("${formatoNumero(it, conSigno = true)} kWh") }
-                        }.joinToString(" · ")
-                        FilaInfo(
-                            icono = if (manual) EcoIconos.Keyboard else EcoIconos.CalendarCheck,
-                            fondoIcono = when {
-                                manual -> EcoColores.AmarilloClaro
-                                apertura -> EcoColores.AzulClaro
-                                else -> EcoColores.VerdeClaro
-                            },
-                            tinteIcono = when {
-                                manual -> EcoColores.Ambar
-                                apertura -> EcoColores.Azul
-                                else -> EcoColores.Verde
-                            },
-                            titulo = Fechas.corta(lectura.fecha) + (lectura.hora?.let { " · $it" } ?: ""),
-                            subtitulo = detalle,
-                            valor = formatoKwh(lectura.valorKwh)
-                        )
-                        lectura.nota?.let { nota ->
-                            Text(
-                                "Nota: $nota",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = EcoColores.Ambar,
-                                modifier = Modifier.fillMaxWidth().padding(start = 72.dp, bottom = 8.dp)
-                            )
-                        }
+                        FilaLectura(lectura, alPulsar = if (lectura.tieneFoto) { { viewModel.verFoto(lectura) } } else null)
                     }
+                }
+                if (estado.hayMas) {
+                    BotonSecundario(
+                        texto = "Ver más lecturas",
+                        icono = EcoIconos.History,
+                        habilitado = !estado.cargando,
+                        alPulsar = viewModel::cargarMas
+                    )
                 }
             }
             Spacer(Modifier.height(4.dp))
+        }
+    }
+
+    estado.foto?.let { foto ->
+        AlertDialog(
+            onDismissRequest = viewModel::cerrarFoto,
+            confirmButton = {
+                TextButton(onClick = viewModel::cerrarFoto) {
+                    Text("Cerrar", style = MaterialTheme.typography.titleMedium, color = EcoColores.Verde)
+                }
+            },
+            title = {
+                Text(
+                    "${foto.lectura.tipo.etiqueta} · ${formatoKwh(foto.lectura.valorKwh)}",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(fechaHoraCorta(foto.lectura.capturadaEn), style = MaterialTheme.typography.bodyLarge, color = EcoColores.TextoSuave)
+                    when {
+                        foto.cargando -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = EcoColores.Verde)
+                        }
+                        foto.error != null -> Aviso(TipoAviso.ERROR, null, foto.error)
+                        else -> VistaMedidor(foto = foto.bytes, numero = "")
+                    }
+                }
+            },
+            containerColor = EcoColores.Superficie
+        )
+    }
+}
+
+// Fecha, tipo, valor y etiquetas: captura (Foto = azul, Manual = gris) y atípica (ámbar)
+@Composable
+private fun FilaLectura(lectura: Lectura, alPulsar: (() -> Unit)?) {
+    val (fondo, tinta) = coloresTipo(lectura.tipo)
+    Column {
+        FilaInfo(
+            icono = if (lectura.metodo == MetodoLectura.MANUAL) EcoIconos.Keyboard else EcoIconos.Camera,
+            fondoIcono = fondo,
+            tinteIcono = tinta,
+            titulo = fechaHoraCorta(lectura.capturadaEn),
+            subtitulo = lectura.tipo.etiqueta + (lectura.responsable?.let { " · ${it.nombre}" } ?: ""),
+            valor = formatoKwh(lectura.valorKwh),
+            alPulsar = alPulsar
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 72.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (lectura.metodo == MetodoLectura.OCR) Etiqueta("Foto", EcoColores.AzulClaro, EcoColores.Azul)
+            else Etiqueta("Manual", EcoColores.GrisClaro, EcoColores.GrisOscuro)
+            if (lectura.esAtipica) Etiqueta("Atípica", EcoColores.AmarilloClaro, EcoColores.Ambar)
         }
     }
 }

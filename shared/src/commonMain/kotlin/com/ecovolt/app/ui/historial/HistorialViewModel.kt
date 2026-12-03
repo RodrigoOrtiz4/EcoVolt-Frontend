@@ -2,137 +2,100 @@ package com.ecovolt.app.ui.historial
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecovolt.app.data.remote.SesionExpiradaException
+import com.ecovolt.app.data.remote.Resultado
 import com.ecovolt.app.data.repository.LecturaRepository
 import com.ecovolt.app.model.Lectura
-import com.ecovolt.app.model.MomentoLectura
-import com.ecovolt.app.service.Compartidor
-import com.ecovolt.app.service.Fechas
+import com.ecovolt.app.model.TipoLectura
+import com.ecovolt.app.service.aHoraEscuela
 import com.ecovolt.app.service.fechaHoy
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.round
 
-// Una lectura con el consumo de su periodo (la diferencia contra la lectura anterior a ella)
-data class RegistroLectura(val lectura: Lectura, val consumo: Double?)
+// Foto de una lectura abierta desde el historial
+class FotoLectura(val lectura: Lectura, val bytes: ByteArray?, val cargando: Boolean, val error: String?)
 
 data class HistorialUiState(
-    val lecturas: List<Lectura> = emptyList(),          // todas, en orden cronológico
-    val solo30Dias: Boolean = true,
-    val momento: MomentoLectura? = null,                // null = apertura y cierre
-    val consumoFinDeSemana: Double? = null,
-    val consumoFantasma: Boolean = false,
+    val lecturas: List<Lectura> = emptyList(),   // de la más reciente a la más antigua
+    val tipo: TipoLectura? = null,               // null = inicio y cierre
+    val pagina: Int = 0,
+    val totalPaginas: Int = 0,
+    val total: Int = 0,
     val cargando: Boolean = false,
-    val mensaje: String? = null
+    val mensaje: String? = null,
+    val foto: FotoLectura? = null
 ) {
-    // Cada lectura con su consumo. Se calcula con TODAS las lecturas y después se filtra,
-    // así el filtro no cambia el consumo de cada periodo.
-    private val registros: List<RegistroLectura> get() =
-        lecturas.mapIndexed { i, lectura ->
-            RegistroLectura(lectura, if (i == 0) null else lectura.valorKwh - lecturas[i - 1].valorKwh)
-        }
-
-    // Lo que se ve en la lista y la gráfica, de la más reciente a la más antigua
-    val visibles: List<RegistroLectura> get() {
-        val limite = if (solo30Dias) Fechas.sumarDias(fechaHoy(), -30) else null
-        return registros
-            .filter { limite == null || it.lectura.fecha >= limite }
-            .filter { momento == null || it.lectura.momento == momento }
-            .reversed()
-    }
-
-    val ultima: Lectura? get() = lecturas.lastOrNull()
+    val hayMas: Boolean get() = pagina < totalPaginas
 }
 
+// Historial de lecturas semanales (GET /lecturas-medidor, paginado de 20 en 20)
 class HistorialViewModel(
-    private val repository: LecturaRepository,
-    private val compartidor: Compartidor
+    private val repository: LecturaRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(HistorialUiState())
     val estado: StateFlow<HistorialUiState> = _estado.asStateFlow()
+    private var carga: Job? = null
 
-    init {
-        aplicar(repository.lecturasGuardadas())
+    // Se llama cada vez que se abre la pantalla: vuelve a pedir la primera página
+    fun cargar() = pedir(pagina = 1, reemplazar = true)
+
+    fun cargarMas() {
+        val actual = _estado.value
+        if (actual.cargando || !actual.hayMas) return
+        pedir(actual.pagina + 1, reemplazar = false)
     }
 
-    private fun aplicar(lecturas: List<Lectura>) {
-        val consumo = repository.consumoFinDeSemana(lecturas)
-        _estado.update {
-            it.copy(
-                lecturas = lecturas,
-                consumoFinDeSemana = consumo,
-                consumoFantasma = consumo != null && repository.hayConsumoFantasma(consumo)
-            )
-        }
+    // Tocar el chip elegido lo quita (vuelven a verse inicio y cierre)
+    fun filtrarTipo(tipo: TipoLectura) {
+        _estado.update { it.copy(tipo = if (it.tipo == tipo) null else tipo) }
+        cargar()
     }
 
-    // Se llama cada vez que se abre la pantalla: muestra lo guardado y actualiza desde el servidor
-    fun cargar() {
-        aplicar(repository.lecturasGuardadas())
-        if (_estado.value.cargando) return
-        viewModelScope.launch {
+    private fun pedir(pagina: Int, reemplazar: Boolean) {
+        carga?.cancel()
+        carga = viewModelScope.launch {
             _estado.update { it.copy(cargando = true, mensaje = null) }
-            repository.sincronizar()
-                .onSuccess { lecturas ->
-                    aplicar(lecturas)
-                    _estado.update { it.copy(cargando = false) }
+            when (val r = repository.historial(pagina, _estado.value.tipo)) {
+                is Resultado.Exito -> _estado.update {
+                    it.copy(
+                        cargando = false,
+                        lecturas = if (reemplazar) r.datos.elementos else it.lecturas + r.datos.elementos,
+                        pagina = r.datos.pagina,
+                        totalPaginas = r.datos.totalPaginas,
+                        total = r.datos.total
+                    )
                 }
-                .onFailure { error ->
-                    val mensaje = if (error is SesionExpiradaException) {
-                        "Tu sesión expiró. Vuelve a iniciar sesión."
-                    } else {
-                        "Sin conexión con el servidor. Mostrando las lecturas guardadas en el teléfono."
-                    }
-                    _estado.update { it.copy(cargando = false, mensaje = mensaje) }
-                }
-        }
-    }
-
-    fun alternar30Dias() {
-        _estado.update { it.copy(solo30Dias = !it.solo30Dias) }
-    }
-
-    // Tocar el chip elegido lo quita (vuelven a verse apertura y cierre)
-    fun filtrarMomento(momento: MomentoLectura) {
-        _estado.update { it.copy(momento = if (it.momento == momento) null else momento) }
-    }
-
-    fun cerrarMensaje() {
-        _estado.update { it.copy(mensaje = null) }
-    }
-
-    // CSV con lo que se está viendo (respeta los filtros)
-    fun exportar() {
-        val registros = _estado.value.visibles.reversed()
-        if (registros.isEmpty()) {
-            _estado.update { it.copy(mensaje = "No hay lecturas para exportar con estos filtros.") }
-            return
-        }
-        val csv = buildString {
-            appendLine("fecha,dia,momento,hora,lectura_kwh,consumo_periodo_kwh,origen,nota")
-            registros.forEach { (lectura, consumo) ->
-                val campos = listOf(
-                    lectura.fecha,
-                    Fechas.corta(lectura.fecha).substringBefore(' '),
-                    lectura.momento.etiqueta,
-                    lectura.hora ?: "",
-                    lectura.valorKwh.toString(),
-                    consumo?.let { (round(it * 10) / 10).toString() } ?: "",
-                    lectura.origen?.etiqueta ?: "",
-                    lectura.nota ?: ""
-                )
-                appendLine(campos.joinToString(",") { campoCsv(it) })
+                is Resultado.Rechazo -> _estado.update { it.copy(cargando = false, mensaje = r.mensaje) }
+                is Resultado.SinConexion -> _estado.update { it.copy(cargando = false, mensaje = r.mensaje) }
+                is Resultado.NoAutenticado -> _estado.update { it.copy(cargando = false) }
             }
         }
-        val error = compartidor.compartirArchivo("ecovolt_lecturas_${fechaHoy()}.csv", "text/csv", csv)
-        if (error != null) _estado.update { it.copy(mensaje = error) }
     }
 
-    // Entre comillas si trae comas, comillas o saltos de línea
-    private fun campoCsv(valor: String): String =
-        if (valor.any { it == ',' || it == '"' || it == '\n' }) "\"" + valor.replace("\"", "\"\"") + "\"" else valor
+    fun verFoto(lectura: Lectura) {
+        if (!lectura.tieneFoto) return
+        _estado.update { it.copy(foto = FotoLectura(lectura, null, cargando = true, error = null)) }
+        viewModelScope.launch {
+            val r = repository.foto(lectura.id)
+            _estado.update {
+                if (it.foto?.lectura?.id != lectura.id) it
+                else it.copy(
+                    foto = when (r) {
+                        is Resultado.Exito -> FotoLectura(lectura, r.datos, cargando = false, error = null)
+                        is Resultado.Rechazo -> FotoLectura(lectura, null, cargando = false, error = r.mensaje)
+                        is Resultado.SinConexion -> FotoLectura(lectura, null, cargando = false, error = r.mensaje)
+                        is Resultado.NoAutenticado -> null
+                    }
+                )
+            }
+        }
+    }
+
+    fun cerrarFoto() {
+        _estado.update { it.copy(foto = null) }
+    }
 }

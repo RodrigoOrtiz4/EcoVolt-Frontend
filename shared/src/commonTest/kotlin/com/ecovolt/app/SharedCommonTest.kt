@@ -1,29 +1,27 @@
 package com.ecovolt.app
 
+import com.ecovolt.app.config.ConfigServidor
 import com.ecovolt.app.model.Lectura
-import com.ecovolt.app.model.MomentoLectura
-import com.ecovolt.app.model.cronologicas
-import com.ecovolt.app.service.CicloSemanal
+import com.ecovolt.app.model.MetodoLectura
+import com.ecovolt.app.model.Recordatorio
+import com.ecovolt.app.model.Recordatorios
+import com.ecovolt.app.model.TipoLectura
 import com.ecovolt.app.service.Fechas
+import com.ecovolt.app.service.Validador
 import com.ecovolt.app.service.formatoNumero
 import com.ecovolt.app.service.numeroDeTexto
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
-// Pruebas de la lógica que no depende de la pantalla: formatos, fechas y ciclo semanal.
-// Se ejecutan con: ./gradlew :shared:testAndroidHostTest
+// Pruebas de la lógica que no depende de la pantalla: formatos, fechas, recordatorios,
+// JSON de la API y validaciones. Se ejecutan con: ./gradlew :shared:testAndroidHostTest
 class SharedCommonTest {
 
-    private fun lectura(id: Int, fecha: String, momento: MomentoLectura) = Lectura(id, fecha, momento, 1000.0 + id)
-
-    private val historial = listOf(
-        lectura(1, "2026-09-18", MomentoLectura.VIERNES_CIERRE),
-        lectura(2, "2026-09-21", MomentoLectura.LUNES_INICIO),
-        lectura(3, "2026-09-25", MomentoLectura.VIERNES_CIERRE)
-    )
+    private fun recordatorio(tipo: TipoLectura, estado: String) =
+        Recordatorio("2026-11-23", "23–27 nov", tipo, "2026-11-24T12:00:00-06:00", estado)
 
     @Test
     fun formatoDeNumeros() {
@@ -44,42 +42,62 @@ class SharedCommonTest {
 
     @Test
     fun fechasEnEspanol() {
-        assertEquals("Viernes 25 sep", Fechas.corta("2026-09-25"))
-        assertEquals("Lunes 28 sep", Fechas.corta("2026-09-28"))
+        assertEquals("25 sep", Fechas.diaMes("2026-09-25"))
         assertEquals("2027-01-02", Fechas.sumarDias("2026-12-30", 3))
         assertEquals("2024-02-29", Fechas.sumarDias("2024-03-01", -1))
     }
 
     @Test
-    fun lunesConCierreHechoPideApertura() {
-        val ciclo = CicloSemanal.calcular(historial, "2026-09-28")!!
-        assertEquals(MomentoLectura.LUNES_INICIO, ciclo.momento)
-        assertTrue(ciclo.esHoy)
-        assertEquals(0.5f, ciclo.progreso)
-    }
-
-    @Test
-    fun viernesSinCierrePideCierre() {
-        val ciclo = CicloSemanal.calcular(historial.dropLast(1), "2026-09-25")!!
-        assertEquals(MomentoLectura.VIERNES_CIERRE, ciclo.momento)
-        assertTrue(ciclo.esHoy)
-        assertFalse(ciclo.atrasada)
-    }
-
-    @Test
-    fun cicloCompletoApuntaAlSiguienteViernes() {
-        val ciclo = CicloSemanal.calcular(historial + lectura(4, "2026-09-28", MomentoLectura.LUNES_INICIO), "2026-09-30")!!
-        assertTrue(ciclo.completo)
-        assertEquals("2026-10-02", ciclo.fecha)
-    }
-
-    @Test
-    fun ordenCronologico() {
-        val desordenadas = listOf(
-            lectura(5, "2026-01-02", MomentoLectura.LUNES_INICIO),
-            lectura(2, "2026-01-02", MomentoLectura.LUNES_INICIO),
-            lectura(9, "2025-12-30", MomentoLectura.LUNES_INICIO)
+    fun recordatorioSiguientePrefiereLaVencida() {
+        val semana = Recordatorios(
+            inicio = recordatorio(TipoLectura.INICIO, "vencida"),
+            cierre = recordatorio(TipoLectura.CIERRE, "pendiente")
         )
-        assertEquals(listOf(9, 2, 5), desordenadas.cronologicas().map { it.id })
+        assertEquals(TipoLectura.INICIO, semana.siguiente?.tipo)
+    }
+
+    @Test
+    fun recordatorioSiguienteEsLaQueFalta() {
+        val semana = Recordatorios(
+            inicio = recordatorio(TipoLectura.INICIO, "hecha"),
+            cierre = recordatorio(TipoLectura.CIERRE, "pendiente")
+        )
+        assertEquals(TipoLectura.CIERRE, semana.siguiente?.tipo)
+    }
+
+    @Test
+    fun semanaCompletaNoPideLectura() {
+        val semana = Recordatorios(
+            inicio = recordatorio(TipoLectura.INICIO, "hecha"),
+            cierre = recordatorio(TipoLectura.CIERRE, "hecha")
+        )
+        assertNull(semana.siguiente)
+    }
+
+    @Test
+    fun leerLecturaDeLaApi() {
+        val json = Json { ignoreUnknownKeys = true }
+        val texto = """{"id":463,"uuidCliente":"2ef32fb1-781e-4e5f-99b9-204b96438a56","tipo":"inicio","valorKwh":156250.0,
+            "capturadaEn":"2026-11-23T13:30:00Z","metodo":"ocr","estado":"usada_en_calculo","esAtipica":false,
+            "tieneFoto":true,"responsable":{"id":4,"nombre":"Responsable Lectura"}}"""
+        val lectura = json.decodeFromString<Lectura>(texto)
+        assertEquals(TipoLectura.INICIO, lectura.tipo)
+        assertEquals(MetodoLectura.OCR, lectura.metodo)
+        assertEquals(156250.0, lectura.valorKwh)
+        assertEquals("Responsable Lectura", lectura.responsable?.nombre)
+    }
+
+    @Test
+    fun direccionDelServidor() {
+        assertEquals("https://movil.escuela.edu.mx/api/v1", ConfigServidor(" https://movil.escuela.edu.mx/ ").urlApi)
+    }
+
+    @Test
+    fun reglasDeContrasenaYCorreo() {
+        assertNull(Validador.validarContrasenaSegura("EcoVolt#2026"))
+        assertNotNull(Validador.validarContrasenaSegura("ecovolt2026"))   // sin mayúscula ni especial
+        assertNotNull(Validador.validarContrasenaSegura("Eco#1"))         // muy corta
+        assertNull(Validador.validarCorreo("ana@escuela.edu.mx"))
+        assertNotNull(Validador.validarCorreo("ana@escuela"))
     }
 }

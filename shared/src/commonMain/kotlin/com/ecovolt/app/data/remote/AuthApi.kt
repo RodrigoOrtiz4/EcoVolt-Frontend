@@ -1,98 +1,126 @@
 package com.ecovolt.app.data.remote
 
-import com.ecovolt.app.config.AppConfig
 import com.ecovolt.app.model.Usuario
-import io.ktor.client.HttpClient
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
-// Formatos del JSON que habla con el backend (rutas /auth/...)
-@Serializable
-data class LoginRequest(val usuario: String, val contrasena: String)
+// ---- Formatos del JSON de acceso y cuenta (guía, secciones 5.3 y 6.1). Nombres en camelCase como la API.
 
 @Serializable
-data class RegistroRequest(val nombre: String, val usuario: String, val contrasena: String)
+data class LoginPeticion(val correo: String, val contrasena: String, val cliente: String = "movil")
 
 @Serializable
-data class CambioContrasenaRequest(val actual: String, val nueva: String)
-
-// El backend responde con el usuario (sin contraseña) y un token para las rutas protegidas
-@Serializable
-data class AuthResponse(val token: String, val usuario: Usuario)
-
-@Serializable
-private data class ErrorResponse(
-    val mensaje: String? = null,
-    val errores: Map<String, String>? = null,
-    @SerialName("intentos_restantes") val intentosRestantes: Int? = null
+data class LoginDatos(
+    val token: String,
+    val expiraEn: String,
+    val usuario: Usuario
 )
 
-// El servidor sí respondió: o aceptó la petición o la rechazó con un código HTTP
-sealed interface RespuestaAuth {
-    data class Aceptada(val datos: AuthResponse) : RespuestaAuth
-    data class Rechazada(
-        val codigo: Int,
-        val mensaje: String,
-        val errores: Map<String, String> = emptyMap(),
-        val intentosRestantes: Int? = null    // solo en el login: cuántos intentos quedan antes del bloqueo
-    ) : RespuestaAuth
-}
+@Serializable
+data class SesionDatos(val usuario: Usuario)
 
-// Cliente HTTP del backend para iniciar sesión, registrarse y cambiar la contraseña.
-// Si no hay conexión con el servidor lanza una excepción; quien lo llama (AuthRepository) la maneja.
-class AuthApi(private val client: HttpClient) {
+// Inicio de sesión con Google (migración 012)
+@Serializable
+data class ConfigGoogle(val habilitado: Boolean = false, val clienteWeb: String? = null)
 
-    private val json = Json { ignoreUnknownKeys = true }
+@Serializable
+data class GooglePeticion(val idToken: String, val nonce: String, val cliente: String = "movil")
 
-    suspend fun login(usuario: String, contrasena: String): RespuestaAuth =
-        enviar(AppConfig.LOGIN_PATH, json.encodeToString(LoginRequest(usuario, contrasena)))
+@Serializable
+data class VincularGooglePeticion(val idToken: String, val nonce: String)
 
-    suspend fun registrar(nombre: String, usuario: String, contrasena: String): RespuestaAuth =
-        enviar(AppConfig.REGISTER_PATH, json.encodeToString(RegistroRequest(nombre, usuario, contrasena)))
+@Serializable
+data class PerfilPeticion(val nombre: String, val apellido: String, val telefono: String?)
 
-    // Devuelve null si el servidor aceptó el cambio, o el rechazo con su motivo
-    suspend fun cambiarContrasena(token: String, actual: String, nueva: String): RespuestaAuth.Rechazada? {
-        val respuesta = client.post("${AppConfig.BASE_URL}${AppConfig.CAMBIAR_CONTRASENA_PATH}") {
-            header(HttpHeaders.Authorization, "Bearer $token")
-            contentType(ContentType.Application.Json)
-            setBody(json.encodeToString(CambioContrasenaRequest(actual, nueva)))
-        }
-        return if (respuesta.status.isSuccess()) null else rechazo(respuesta)
-    }
+@Serializable
+data class PerfilDatos(val usuario: Usuario, val mensaje: String = "")
 
-    private suspend fun enviar(ruta: String, cuerpoJson: String): RespuestaAuth {
-        val respuesta = client.post("${AppConfig.BASE_URL}$ruta") {
-            contentType(ContentType.Application.Json)
-            setBody(cuerpoJson)
-        }
-        return if (respuesta.status.isSuccess()) {
-            RespuestaAuth.Aceptada(json.decodeFromString<AuthResponse>(respuesta.bodyAsText()))
-        } else {
-            rechazo(respuesta)
-        }
-    }
+@Serializable
+data class CambioContrasenaPeticion(val contrasenaActual: String, val contrasenaNueva: String, val confirmacion: String)
 
-    private suspend fun rechazo(respuesta: HttpResponse): RespuestaAuth.Rechazada {
-        val error = try {
-            json.decodeFromString<ErrorResponse>(respuesta.bodyAsText())
-        } catch (e: Exception) {
-            null
-        }
-        return RespuestaAuth.Rechazada(
-            codigo = respuesta.status.value,
-            mensaje = error?.mensaje ?: "El servidor rechazó la solicitud",
-            errores = error?.errores ?: emptyMap(),
-            intentosRestantes = error?.intentosRestantes
-        )
-    }
+@Serializable
+data class RegistroAlumnoPeticion(
+    val nombre: String,
+    val apellido: String,
+    val telefono: String,
+    val correo: String,
+    val contrasena: String,
+    val confirmacion: String,
+    val codigoGrupo: String
+)
+
+// Alumno con Google (migración 013): sin correo ni contraseña; responde como /auth/login
+@Serializable
+data class RegistroAlumnoGooglePeticion(
+    val idToken: String,
+    val nonce: String,
+    val nombre: String,
+    val apellido: String,
+    val telefono: String,
+    val codigoGrupo: String,
+    val cliente: String = "movil"
+)
+
+@Serializable
+data class GrupoResumen(val id: Int, val nombre: String, val grado: String = "")
+
+@Serializable
+data class RegistroAlumnoDatos(val usuario: Usuario, val grupo: GrupoResumen? = null, val mensaje: String = "")
+
+@Serializable
+data class CorreoPeticion(val correo: String)
+
+// Recuperación con código por correo (también crea la primera contraseña de una cuenta de Google)
+@Serializable
+data class CodigoPeticion(val correo: String, val codigo: String)
+
+@Serializable
+data class RestablecerConCodigoPeticion(val correo: String, val codigo: String, val contrasenaNueva: String, val confirmacion: String)
+
+// La API manda un correo antes de responder en estas rutas (bienvenida, código, Google vinculado).
+// Con Gmail puede tardar varios segundos, así que se espera más que el límite normal.
+private const val TIEMPO_CON_CORREO_MS = 30_000L
+
+// Rutas de acceso y cuenta. Solo arma las peticiones: interpretar el resultado es del repositorio.
+class AuthApi(private val api: ApiClient) {
+
+    suspend fun login(correo: String, contrasena: String): Resultado<LoginDatos> =
+        api.post("/auth/login", LoginPeticion(correo, contrasena), conToken = false)
+
+    suspend fun logout(): Resultado<SoloMensaje> = api.post("/auth/logout")
+
+    // ---- Google: la API verifica el ID token y responde igual que /auth/login
+    suspend fun configuracionGoogle(): Resultado<ConfigGoogle> = api.get("/auth/google/configuracion", conToken = false)
+
+    suspend fun loginGoogle(idToken: String, nonce: String): Resultado<LoginDatos> =
+        api.post("/auth/google", GooglePeticion(idToken, nonce), conToken = false, tiempoMs = TIEMPO_CON_CORREO_MS)
+
+    suspend fun vincularGoogle(idToken: String, nonce: String): Resultado<PerfilDatos> =
+        api.post("/auth/google/vincular", VincularGooglePeticion(idToken, nonce), tiempoMs = TIEMPO_CON_CORREO_MS)
+
+    suspend fun desvincularGoogle(): Resultado<PerfilDatos> = api.delete("/auth/google/vincular")
+
+    suspend fun yo(): Resultado<SesionDatos> = api.get("/auth/yo")
+
+    suspend fun actualizarPerfil(peticion: PerfilPeticion): Resultado<PerfilDatos> = api.put("/perfil", peticion)
+
+    suspend fun cambiarContrasena(peticion: CambioContrasenaPeticion): Resultado<SoloMensaje> =
+        api.post("/auth/cambiar-contrasena", peticion)
+
+    // ---- Sin sesión: cuenta de alumno y recuperación de contraseña
+
+    suspend fun registrarAlumno(peticion: RegistroAlumnoPeticion): Resultado<RegistroAlumnoDatos> =
+        api.post("/cuentas/alumnos", peticion, conToken = false, tiempoMs = TIEMPO_CON_CORREO_MS)
+
+    suspend fun registrarAlumnoGoogle(peticion: RegistroAlumnoGooglePeticion): Resultado<LoginDatos> =
+        api.post("/cuentas/google/alumnos", peticion, conToken = false, tiempoMs = TIEMPO_CON_CORREO_MS)
+
+    // Responde igual exista o no la cuenta (no revela qué correos están registrados)
+    suspend fun enviarCodigo(correo: String): Resultado<SoloMensaje> =
+        api.post("/auth/codigo-recuperacion", CorreoPeticion(correo), conToken = false, tiempoMs = TIEMPO_CON_CORREO_MS)
+
+    suspend fun validarCodigo(correo: String, codigo: String): Resultado<kotlinx.serialization.json.JsonElement> =
+        api.post("/auth/codigo-recuperacion/validar", CodigoPeticion(correo, codigo), conToken = false)
+
+    suspend fun restablecerConCodigo(peticion: RestablecerConCodigoPeticion): Resultado<SoloMensaje> =
+        api.post("/auth/codigo-recuperacion/restablecer", peticion, conToken = false)
 }
