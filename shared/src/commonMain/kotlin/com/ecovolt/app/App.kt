@@ -48,6 +48,7 @@ fun App(
                 aprendizaje = koin.get(),
                 avisos = koin.get(),
                 solicitudes = koin.get(),
+                respaldos = koin.get(),
                 push = PushRepository(koin.get(), notificaciones),
                 lector = lector,
                 selectorFoto = selectorFoto,

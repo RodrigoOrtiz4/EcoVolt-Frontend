@@ -56,6 +56,8 @@ private fun estiloDe(tipo: String): Triple<ImageVector, Color, Color> = when (ti
     "reto_rechazado" -> Triple(EcoIconos.CircleX, EcoColores.RojoClaro, EcoColores.Rojo)
     "retos_por_validar" -> Triple(EcoIconos.ClipboardCheck, EcoColores.AmarilloClaro, EcoColores.Ambar)
     "lectura_registrada" -> Triple(EcoIconos.Zap, EcoColores.AzulClaro, EcoColores.Azul)
+    "respaldo_error" -> Triple(EcoIconos.TriangleAlert, EcoColores.RojoClaro, EcoColores.Rojo)
+    "respaldo_restaurado" -> Triple(EcoIconos.History, EcoColores.AzulClaro, EcoColores.Azul)
     else -> Triple(EcoIconos.Bell, EcoColores.AzulClaro, EcoColores.Azul)
 }
 

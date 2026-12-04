@@ -7,6 +7,7 @@ import com.ecovolt.app.data.remote.AprendizajeApi
 import com.ecovolt.app.data.remote.AuthApi
 import com.ecovolt.app.data.remote.AvisoApi
 import com.ecovolt.app.data.remote.SolicitudesApi
+import com.ecovolt.app.data.remote.RespaldosApi
 import com.ecovolt.app.data.repository.LecturaInmersivaRepository
 import com.ecovolt.app.data.remote.LecturaApi
 import com.ecovolt.app.data.remote.ReporteApi
@@ -74,6 +75,7 @@ val moduloCompartido: Module = module {
 
     // Solicitudes de cuenta del personal (Administrativo)
     single { SolicitudesApi(get()) }
+    single { RespaldosApi(get()) }
 
     // Preferencias de la lectura inmersiva de las lecciones
     single { LecturaInmersivaRepository(get()) }

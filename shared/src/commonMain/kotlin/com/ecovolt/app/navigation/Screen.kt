@@ -62,6 +62,7 @@ sealed interface Screen {
     data object Consejos : Screen        // cuando no es una pestaña
     data object CambiarContrasena : Screen
     data object EditarPerfil : Screen
+    data object Respaldos : Screen       // solo Administrativo: restaurar un respaldo de la escuela
 }
 
 // Pila de pantallas: la última es la que se ve. "Atrás" quita la última.

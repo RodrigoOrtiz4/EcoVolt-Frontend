@@ -70,6 +70,8 @@ fun PerfilScreen(
     alAccesibilidad: () -> Unit = {},
     // Solo alumnos: cambiarse a otro grupo con el código del docente
     alCambiarGrupo: (() -> Unit)? = null,
+    // Solo Administrativo: restaurar un respaldo de la escuela
+    alRespaldos: (() -> Unit)? = null,
     // Google (migración 012): null = la API no lo tiene configurado y la cuenta no está vinculada
     google: EstadoGoogle? = null,
     alVincularGoogle: () -> Unit = {},
@@ -220,6 +222,18 @@ fun PerfilScreen(
                     alPulsar = alAccesibilidad,
                     alFinal = flecha
                 )
+                if (alRespaldos != null) {
+                    Separador(Modifier.padding(vertical = 2.dp))
+                    FilaInfo(
+                        icono = EcoIconos.History,
+                        fondoIcono = EcoColores.AzulClaro,
+                        tinteIcono = EcoColores.Azul,
+                        titulo = "Respaldos",
+                        subtitulo = "Copias de cada noche de tu escuela",
+                        alPulsar = alRespaldos,
+                        alFinal = flecha
+                    )
+                }
                 Separador(Modifier.padding(vertical = 2.dp))
                 FilaInfo(
                     icono = EcoIconos.CircleHelp,

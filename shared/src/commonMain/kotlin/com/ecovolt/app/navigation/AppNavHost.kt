@@ -20,6 +20,9 @@ import com.ecovolt.app.data.remote.SolicitudesApi
 import com.ecovolt.app.data.repository.LecturaInmersivaRepository
 import com.ecovolt.app.service.LectorVoz
 import com.ecovolt.app.ui.solicitudes.SolicitudesScreen
+import com.ecovolt.app.ui.respaldos.RespaldosScreen
+import com.ecovolt.app.ui.respaldos.RespaldosViewModel
+import com.ecovolt.app.data.remote.RespaldosApi
 import com.ecovolt.app.ui.solicitudes.SolicitudesViewModel
 import com.ecovolt.app.data.repository.AprendizajeRepository
 import com.ecovolt.app.data.repository.AuthRepository
@@ -111,6 +114,7 @@ class Dependencias(
     val aprendizaje: AprendizajeRepository,
     val avisos: AvisoApi,
     val solicitudes: SolicitudesApi,
+    val respaldos: RespaldosApi,
     val push: PushRepository,
     val lector: LectorMedidor,
     val selectorFoto: SelectorFoto,
@@ -507,6 +511,7 @@ fun AppNavHost(
                     avisosSinLeer = avisosSinLeer,
                     alAccesibilidad = { mensajePerfil = null; nav.ir(Screen.Accesibilidad) },
                     alCambiarGrupo = if (u.rol == Rol.ALUMNO) { { mensajePerfil = null; nav.ir(Screen.UnirseGrupo) } } else null,
+                    alRespaldos = if (u.rol == Rol.ADMINISTRATIVO) { { mensajePerfil = null; nav.ir(Screen.Respaldos) } } else null,
                     google = if (clienteGoogle != null || u.googleCorreo != null) estadoGoogle else null,
                     alVincularGoogle = {
                         val cliente = clienteGoogle
@@ -709,6 +714,16 @@ fun AppNavHost(
                     mensajePerfil = mensaje
                     nav.atras()
                 },
+                alSesionVencida = { cerrarSesion(AVISO_SESION) }
+            )
+        }
+
+        Screen.Respaldos -> {
+            val vm = viewModel(key = "respaldos-${u.id}") { RespaldosViewModel(d.respaldos) }
+            RespaldosScreen(
+                viewModel = vm,
+                alVolver = nav::atras,
+                alRestaurado = { mensaje -> cerrarSesion(mensaje) },
                 alSesionVencida = { cerrarSesion(AVISO_SESION) }
             )
         }
